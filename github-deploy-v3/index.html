@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Production &amp; Inventory Management</title>\n<!-- GitHub Pages build: Firebase Realtime Database (fallback: localStorage) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#1E1A16; --surface:#26201B; --surface-alt:#2F2820; --surface-raised:#372F26;
+    --text:#F2E9DA; --text-muted:#B9AC96;
+    --accent:#E8A33D; --accent-2:#C99A3B;
+    --good:#7FA36E; --good-bg:rgba(127,163,110,0.14);
+    --warn:#E0B03D;
+    --danger:#C1503A; --danger-bg:rgba(193,80,58,0.14);
+    --info:#5FA3A8; --info-bg:rgba(95,163,168,0.14);
+    --border:rgba(242,233,218,0.12); --border-strong:rgba(242,233,218,0.22);
+    --radius:10px;
+    --font-display:'Fraunces', serif; --font-body:'IBM Plex Sans', sans-serif; --font-mono:'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{ margin:0; background: radial-gradient(circle at 20% -10%, rgba(232,163,61,0.08), transparent 45%), var(--bg); color:var(--text); font-family:var(--font-body); -webkit-font-smoothing:antialiased; }
+  button, input, select{ font-family:inherit; }
+  h1,h2,h3{ font-family:var(--font-display); font-weight:600; margin:0 0 4px; letter-spacing:0.2px; }
+  .mono{ font-family:var(--font-mono); }
+  .num{ text-align:right; font-variant-numeric:tabular-nums; }
+  a{ color:var(--accent); }
+
+  .login-screen{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .login-card{ width:100%; max-width:400px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:32px 28px 24px; position:relative; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,0.35); }
+  .login-card::before{ content:""; position:absolute; top:0; left:0; right:0; height:14px; background-image: radial-gradient(circle, var(--bg) 5px, transparent 5.5px); background-size: 20px 20px; background-position: 6px -7px; opacity:0.9; }
+  .login-brand{ font-family:var(--font-display); font-size:1.45rem; font-weight:700; margin-top:8px; line-height:1.25; }
+  .login-sub{ color:var(--text-muted); margin:6px 0 22px; font-size:0.92rem; }
+  .login-card form label{ display:block; margin-bottom:14px; font-size:0.85rem; color:var(--text-muted); }
+  .login-card input{ width:100%; margin-top:6px; padding:10px 12px; background:var(--surface-alt); color:var(--text); border:1px solid var(--border); border-radius:8px; font-size:0.95rem; }
+  .login-card input:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+  .login-hint{ margin-top:18px; padding-top:14px; border-top:1px dashed var(--border-strong); font-size:0.78rem; color:var(--text-muted); line-height:1.6; }
+  .login-hint code{ background:var(--surface-alt); padding:1px 5px; border-radius:4px; color:var(--accent); }
+
+  .shell{ display:flex; min-height:100vh; }
+  .sidebar{ width:230px; flex-shrink:0; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; padding:20px 14px; position:sticky; top:0; height:100vh; }
+  .brand{ display:flex; align-items:center; gap:10px; padding:4px 8px 20px; border-bottom:1px dashed var(--border-strong); margin-bottom:14px; }
+  .brand-mark{ font-size:1.4rem; }
+  .brand-text{ font-family:var(--font-display); font-weight:700; font-size:0.86rem; line-height:1.2; }
+  nav{ display:flex; flex-direction:column; gap:2px; flex:1; overflow-y:auto; }
+  .nav-item{ text-align:left; background:transparent; border:none; color:var(--text-muted); padding:9px 12px; border-radius:8px; font-size:0.87rem; cursor:pointer; transition:background .15s, color .15s; }
+  .nav-item:hover{ background:var(--surface-alt); color:var(--text); }
+  .nav-item.active{ background:var(--surface-raised); color:var(--accent); font-weight:600; }
+  .nav-item:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+  .sidebar-footer{ border-top:1px dashed var(--border-strong); padding-top:14px; margin-top:10px; }
+  .user-chip{ display:flex; flex-direction:column; margin-bottom:10px; }
+  .user-name{ font-size:0.88rem; font-weight:600; }
+  .user-role{ font-size:0.74rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; }
+
+  .main{ flex:1; min-width:0; }
+  .main-inner{ max-width:1120px; margin:0 auto; padding:32px 28px 60px; }
+
+  .section-header{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  .card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px 22px; margin-bottom:20px; }
+  .editor-card{ border-color:var(--accent-2); }
+
+  .btn{ font-size:0.86rem; font-weight:600; padding:9px 16px; border-radius:8px; border:1px solid transparent; cursor:pointer; transition:filter .15s, background .15s; }
+  .btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .btn-primary{ background:var(--accent); color:#241C10; }
+  .btn-primary:hover{ filter:brightness(1.08); }
+  .btn-outline{ background:transparent; border-color:var(--border-strong); color:var(--text); }
+  .btn-outline:hover{ background:var(--surface-alt); }
+  .btn-ghost{ background:var(--surface-alt); color:var(--text); border-color:var(--border); margin:8px 0 16px; }
+  .btn-small{ padding:6px 12px; font-size:0.78rem; width:100%; }
+  .btn-link{ background:none; border:none; color:var(--accent); cursor:pointer; font-size:0.82rem; padding:2px 4px; text-decoration:underline; }
+  .btn-link.danger{ color:var(--danger); }
+  .btn-icon{ background:var(--surface); border:1px solid var(--border-strong); color:var(--text-muted); width:32px; height:32px; border-radius:6px; cursor:pointer; font-size:1rem; line-height:1; flex-shrink:0; }
+  .btn-icon:hover{ color:var(--danger); border-color:var(--danger); }
+
+  .form-row{ display:flex; gap:16px; flex-wrap:wrap; margin-bottom:4px; align-items:flex-end; }
+  .form-row label{ flex:1 1 200px; font-size:0.82rem; color:var(--text-muted); }
+  .form-row label input, .form-row label select{ width:100%; }
+  input, select{ padding:9px 11px; margin-top:5px; background:var(--surface-alt); color:var(--text); border:1px solid var(--border); border-radius:7px; font-size:0.9rem; }
+  input:focus-visible, select:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+  .form-actions{ margin-top:16px; display:flex; gap:10px; }
+
+  .table{ width:100%; border-collapse:collapse; font-size:0.85rem; }
+  .table th{ text-align:left; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.6px; color:var(--text-muted); padding:8px 10px; border-bottom:1px solid var(--border-strong); }
+  .table th.num, .table td.num{ text-align:right; }
+  .table td{ padding:9px 10px; border-bottom:1px dashed var(--border); }
+  .table tr.row-danger td{ background:var(--danger-bg); }
+  .table td.actions{ white-space:nowrap; }
+
+  .badge{ font-size:0.72rem; padding:3px 9px; border-radius:20px; font-weight:600; }
+  .badge-ok{ background:var(--good-bg); color:var(--good); }
+  .badge-danger{ background:var(--danger-bg); color:var(--danger); }
+
+  .alert{ padding:12px 14px; border-radius:8px; font-size:0.86rem; margin-bottom:16px; }
+  .alert-danger{ background:var(--danger-bg); color:#F0C7BC; border:1px solid rgba(193,80,58,0.4); }
+  .alert-ok{ background:var(--good-bg); color:#D7E8CD; border:1px solid rgba(127,163,110,0.4); }
+
+  .stat-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:14px; margin-bottom:20px; }
+  .stat-card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 18px; }
+  .stat-card.stat-danger{ border-color:var(--danger); }
+  .stat-label{ font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:6px; }
+  .stat-value{ font-family:var(--font-mono); font-size:1.5rem; font-weight:600; }
+
+  .recipe-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(270px,1fr)); gap:16px; }
+  .recipe-card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px; position:relative; }
+  .recipe-card::before{ content:""; position:absolute; top:0; left:16px; right:16px; border-top:1px dashed var(--border-strong); }
+  .recipe-head{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-top:6px; }
+  .recipe-hpp{ font-size:0.85rem; color:var(--accent); white-space:nowrap; }
+  .recipe-meta{ font-size:0.78rem; color:var(--text-muted); margin:6px 0 10px; line-height:1.7; }
+  .recipe-komposisi{ font-size:0.8rem; line-height:1.6; color:var(--text); }
+  .recipe-actions{ margin-top:12px; display:flex; gap:10px; border-top:1px dashed var(--border); padding-top:10px; }
+
+  .komposisi-row{ display:flex; gap:10px; align-items:center; margin-bottom:8px; }
+  .komposisi-row select{ flex:2; }
+  .komposisi-row input{ flex:1; }
+  .hpp-preview{ margin:14px 0; padding:10px 14px; background:var(--surface-alt); border:1px dashed var(--border-strong); border-radius:8px; font-size:0.9rem; }
+  .hpp-preview span{ font-family:var(--font-mono); color:var(--accent); font-weight:600; }
+
+  .pb-item{ border:1px dashed var(--border-strong); border-radius:8px; padding:14px; margin-bottom:12px; position:relative; }
+  .pb-item .form-row{ margin-bottom:0; }
+  .pb-item .remove-wrap{ display:flex; align-items:flex-end; }
+
+  .chart-legend{ display:flex; gap:18px; margin-bottom:6px; font-size:0.8rem; color:var(--text-muted); flex-wrap:wrap; }
+  .legend-dot{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; }
+
+  .empty{ color:var(--text-muted); font-size:0.86rem; font-style:italic; }
+
+  @media (max-width: 800px){
+    .shell{ flex-direction:column; }
+    .sidebar{ width:100%; height:auto; position:relative; flex-direction:row; align-items:center; overflow-x:auto; }
+    .brand{ border-bottom:none; border-right:1px dashed var(--border-strong); padding:0 14px 0 4px; margin:0; }
+    nav{ flex-direction:row; overflow-x:auto; }
+    .sidebar-footer{ border-top:none; border-left:1px dashed var(--border-strong); margin:0; padding:0 0 0 14px; display:flex; align-items:center; gap:10px; }
+    .user-chip{ margin-bottom:0; }
+    .btn-small{ width:auto; }
+    .main-inner{ padding:20px 16px 48px; }
+  }
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+</head>
+<body>
+<div id="app"><div style="padding:40px;color:#B9AC96;font-family:'IBM Plex Sans',sans-serif;">Memuat…</div></div>
+
+<script>
+/* ============ STATE ============ */
+let currentUser = null;
+const KATEGORI_ADONAN = ['Roti Sobek','Roti Manis','Roti MBG','Roti Jepang','Donat Beku'];
+let state = {
+  view:'dashboard',
+  users: [],
+  bahanBaku: [],
+  resepAdonan: [],   // jenis adonan (dough recipe): {id,nama,kategori,yieldPerBatch,komposisi:[{bahanId,jumlah}]}
+  produk: [],        // produk jadi: {id,nama,doughTypeId}
+  dough: [],         // {doughTypeId, freshStok, frozenStok}
+  produkStok: [],    // {produkId, stok}
+  mixingLog: [],     // {id,tanggal,doughTypeId,jumlahBatch,pcsDihasilkan,hppPerPcs,totalBiaya,bahanUsage:[{bahanId,jumlah}],user}
+  freezeLog: [],      // {id,doughTypeId,batchNumber,tanggal,jumlah}
+  produksiLog: [],   // {id,tanggal,doughTypeId,doughTypeNama,sumber,totalDipakai,breakdown:[{produkId,produkNama,jumlah}],user}
+  pembelianLog: [],
+  dailyStats: [],    // {tanggal,lowStockCount,produksiQty,inventoryUsageRp}
+  resepEditingId: null, bahanEditingId: null, userEditingUsername: null, produkEditingId: null, produkEditingDoughTypeId: null,
+  editPembelianId: null, editMixingId: null, editProduksiId: null,
+  flash: null,
+};
+let memFallback = {};
+
+/* ============ STORAGE ============ */
+/* ---- Firebase Realtime Database config ----
+   Ganti nilai di bawah ini dengan config project Firebase Anda sendiri
+   (lihat README.md untuk cara membuatnya). Selama masih placeholder,
+   aplikasi otomatis memakai localStorage (data hanya tersimpan per-browser). */
+const FIREBASE_CONFIG = {
+  apiKey: "GANTI_DENGAN_API_KEY_ANDA",
+  authDomain: "GANTI.firebaseapp.com",
+  databaseURL: "https://GANTI-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "GANTI",
+  storageBucket: "GANTI.appspot.com",
+  messagingSenderId: "GANTI",
+  appId: "GANTI"
+};
+let firebaseDB = null;
+let firebaseReady = false;
+function initFirebase(){
+  try{
+    if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.indexOf('GANTI')===0) return;
+    firebase.initializeApp(FIREBASE_CONFIG);
+    firebaseDB = firebase.database();
+    firebaseReady = true;
+  }catch(e){ console.error('Firebase init gagal, memakai localStorage sebagai cadangan.', e); firebaseDB = null; firebaseReady = false; }
+}
+async function loadKey(key, fallback){
+  try{
+    if (firebaseDB){
+      const snap = await firebaseDB.ref('pim/'+key).once('value');
+      const v = snap.val();
+      if (v!==null && v!==undefined) return v;
+      return fallback;
+    }
+  }catch(e){ console.error('Gagal memuat dari Firebase, mencoba localStorage.', e); }
+  try{
+    const v = localStorage.getItem(key);
+    if (v!==null) return JSON.parse(v);
+  }catch(e){}
+  return memFallback[key] !== undefined ? memFallback[key] : fallback;
+}
+async function persistKey(key, value){
+  memFallback[key] = value;
+  try{
+    if (firebaseDB){ await firebaseDB.ref('pim/'+key).set(value); return; }
+  }catch(e){ console.error('Gagal menyimpan ke Firebase, memakai localStorage sebagai cadangan.', e); }
+  try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){}
+}
+function saveAll(){
+  persistKey('pim_bahanbaku', state.bahanBaku);
+  persistKey('pim_resepadonan', state.resepAdonan);
+  persistKey('pim_produk', state.produk);
+  persistKey('pim_dough', state.dough);
+  persistKey('pim_produkstok', state.produkStok);
+  persistKey('pim_mixinglog', state.mixingLog);
+  persistKey('pim_freezelog', state.freezeLog);
+  persistKey('pim_produksilog', state.produksiLog);
+  persistKey('pim_pembelian', state.pembelianLog);
+  persistKey('pim_dailystats', state.dailyStats);
+}
+function saveUsers(){ persistKey('pim_users', state.users); }
+
+/* ============ DEFAULT DATA ============ */
+function defaultUsers(){
+  return [
+    { username:'manager', password:'manager123', role:'manager', nama:'Bu Sari (Manager)' },
+    { username:'karyawan', password:'karyawan123', role:'karyawan', nama:'Pak Budi (Karyawan)' },
+  ];
+}
+function defaultBahanBaku(){
+  return [
+    { id:'b1', nama:'Tepung Terigu', satuan:'gram', harga:12, stok:50000, stokMin:10000 },
+    { id:'b2', nama:'Gula Pasir', satuan:'gram', harga:14, stok:20000, stokMin:5000 },
+    { id:'b3', nama:'Telur', satuan:'butir', harga:2200, stok:200, stokMin:50 },
+    { id:'b4', nama:'Mentega', satuan:'gram', harga:45, stok:15000, stokMin:3000 },
+    { id:'b5', nama:'Ragi Instan', satuan:'gram', harga:180, stok:2000, stokMin:500 },
+    { id:'b6', nama:'Susu Cair', satuan:'ml', harga:16, stok:10000, stokMin:2000 },
+    { id:'b7', nama:'Essens Vanilla', satuan:'ml', harga:120, stok:1000, stokMin:200 },
+    { id:'b8', nama:'Garam', satuan:'gram', harga:8, stok:5000, stokMin:1000 },
+  ];
+}
+function defaultResepAdonan(){
+  return [
+    { id:'r1', nama:'Roti Manis', kategori:'Roti Manis', yieldPerBatch:32, komposisi:[
+      {bahanId:'b1',jumlah:2000},{bahanId:'b2',jumlah:240},{bahanId:'b3',jumlah:6},
+      {bahanId:'b4',jumlah:160},{bahanId:'b5',jumlah:32},{bahanId:'b6',jumlah:800},
+      {bahanId:'b7',jumlah:20},{bahanId:'b8',jumlah:24}
+    ]},
+    { id:'r2', nama:'Roti Sobek', kategori:'Roti Sobek', yieldPerBatch:24, komposisi:[
+      {bahanId:'b1',jumlah:1500},{bahanId:'b2',jumlah:180},{bahanId:'b3',jumlah:3},
+      {bahanId:'b4',jumlah:120},{bahanId:'b5',jumlah:24},{bahanId:'b6',jumlah:750},{bahanId:'b8',jumlah:24}
+    ]},
+  ];
+}
+function defaultProduk(){
+  return [
+    { id:'p1', nama:'Roti Manis Coklat', doughTypeId:'r1', komposisi:[] },
+    { id:'p2', nama:'Roti Manis Keju', doughTypeId:'r1', komposisi:[] },
+    { id:'p3', nama:'Roti Manis Sosis', doughTypeId:'r1', komposisi:[] },
+    { id:'p4', nama:'Roti Sobek Original', doughTypeId:'r2', komposisi:[] },
+    { id:'p5', nama:'Roti Sobek Coklat', doughTypeId:'r2', komposisi:[] },
+  ];
+}
+function defaultDough(){
+  return [
+    { doughTypeId:'r1', freshStok:20, frozenStok:15 },
+    { doughTypeId:'r2', freshStok:10, frozenStok:0 },
+  ];
+}
+function defaultProdukStok(){
+  return [
+    { produkId:'p1', stok:6 }, { produkId:'p2', stok:4 }, { produkId:'p3', stok:2 },
+    { produkId:'p4', stok:5 }, { produkId:'p5', stok:3 },
+  ];
+}
+function defaultDailyStats(){
+  const sampleLow = [2,1,3,1,0,2];
+  const sampleProd = [18,22,15,26,30,20];
+  const sampleInv = [150000,220000,180000,260000,300000,190000];
+  const arr = [];
+  for (let i=6;i>=1;i--){
+    const d = new Date(); d.setDate(d.getDate()-i);
+    arr.push({ tanggal: d.toISOString().slice(0,10), lowStockCount: sampleLow[6-i], produksiQty: sampleProd[6-i], inventoryUsageRp: sampleInv[6-i] });
+  }
+  return arr;
+}
+
+/* ============ UTIL ============ */
+function uid(prefix){ return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function escapeHtml(str){ return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s])); }
+function fmtNum(n){ return Number(n).toLocaleString('id-ID', {maximumFractionDigits:2}); }
+function formatRupiah(n){ return new Intl.NumberFormat('id-ID', {style:'currency', currency:'IDR', maximumFractionDigits:0}).format(Math.round(n||0)); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function yesterdayStr(){ const d = new Date(); d.setDate(d.getDate()-1); return d.toISOString().slice(0,10); }
+function formatDateShort(tanggal){ const parts = String(tanggal).split('-'); return parts.length===3 ? parts[2]+'/'+parts[1] : tanggal; }
+
+function computeBiayaBahan(resep){
+  return resep.komposisi.reduce((sum,k)=>{ const b = state.bahanBaku.find(x=>x.id===k.bahanId); return sum + (b ? b.harga*k.jumlah : 0); },0);
+}
+function computeHPPPerPcs(resep){ const total = computeBiayaBahan(resep); return resep.yieldPerBatch>0 ? total/resep.yieldPerBatch : total; }
+function computeMaxBatchProducible(resep){
+  if (!resep.komposisi.length) return 0;
+  let max = Infinity;
+  resep.komposisi.forEach(k=>{
+    const b = state.bahanBaku.find(x=>x.id===k.bahanId);
+    if (!b || k.jumlah<=0){ max = 0; return; }
+    const possible = Math.floor(b.stok/k.jumlah);
+    if (possible<max) max = possible;
+  });
+  return max===Infinity ? 0 : Math.max(0,max);
+}
+function findDough(doughTypeId){ return state.dough.find(d=>d.doughTypeId===doughTypeId) || {doughTypeId, freshStok:0, frozenStok:0}; }
+function getDoughRecord(doughTypeId){
+  let d = state.dough.find(x=>x.doughTypeId===doughTypeId);
+  if (!d){ d = {doughTypeId, freshStok:0, frozenStok:0}; state.dough.push(d); }
+  return d;
+}
+function findProdukStok(produkId){ return state.produkStok.find(x=>x.produkId===produkId) || {produkId, stok:0}; }
+function getProdukStokRecord(produkId){
+  let p = state.produkStok.find(x=>x.produkId===produkId);
+  if (!p){ p = {produkId, stok:0}; state.produkStok.push(p); }
+  return p;
+}
+function computeBahanUsageForDate(bahanId, tanggal){
+  let total = 0;
+  state.mixingLog.filter(m=>m.tanggal===tanggal).forEach(m=>{
+    const u = m.bahanUsage.find(x=>x.bahanId===bahanId);
+    if (u) total += u.jumlah;
+  });
+  state.produksiLog.filter(p=>p.tanggal===tanggal).forEach(p=>{
+    const u = (p.bahanUsage||[]).find(x=>x.bahanId===bahanId);
+    if (u) total += u.jumlah;
+  });
+  return total;
+}
+function computeInventoryUsageRpForDate(tanggal){
+  let total = state.mixingLog.filter(m=>m.tanggal===tanggal).reduce((s,m)=>s+m.totalBiaya,0);
+  state.produksiLog.filter(p=>p.tanggal===tanggal).forEach(p=>{
+    (p.bahanUsage||[]).forEach(u=>{
+      const b = state.bahanBaku.find(x=>x.id===u.bahanId);
+      if (b) total += b.harga*u.jumlah;
+    });
+  });
+  return total;
+}
+function computeProdukBiayaBahan(produk){
+  return (produk.komposisi||[]).reduce((sum,k)=>{ const b = state.bahanBaku.find(x=>x.id===k.bahanId); return sum + (b ? b.harga*k.jumlah : 0); },0);
+}
+function renderFlash(f){ return `<div class="alert alert-${f.type==='success'?'ok':'danger'}">${escapeHtml(f.text)}</div>`; }
+
+/* ============ AUTH ============ */
+function handleLogin(e){
+  e.preventDefault();
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  const found = state.users.find(x=>x.username===u && x.password===p);
+  const errEl = document.getElementById('loginError');
+  if (!found){ errEl.textContent='Username atau password salah.'; errEl.style.display='block'; return; }
+  currentUser = found;
+  state.view = 'dashboard';
+  state.flash = null;
+  render();
+}
+function logout(){ currentUser = null; render(); }
+function goto(view){
+  state.flash = null;
+  state.view = view;
+  if (view!=='resep'){ state.resepEditingId = null; state.produkEditingId = null; state.produkEditingDoughTypeId = null; }
+  if (view!=='bahan') state.bahanEditingId = null;
+  if (view!=='pengaturan') state.userEditingUsername = null;
+  if (view!=='riwayat'){ state.editPembelianId=null; state.editMixingId=null; state.editProduksiId=null; }
+  render();
+}
+
+/* ============ SHELL / LOGIN ============ */
+function renderLogin(){
+  return `
+  <div class="login-screen">
+    <div class="login-card">
+      <div class="login-brand">📦 Production &amp; Inventory Management</div>
+      <p class="login-sub">Resep Adonan (BOM), Stok &amp; HPP Otomatis</p>
+      <form onsubmit="handleLogin(event)">
+        <label>Username<input type="text" id="loginUser" required autofocus></label>
+        <label>Password<input type="password" id="loginPass" required></label>
+        <div id="loginError" class="alert alert-danger" style="display:none;"></div>
+        <button class="btn btn-primary" type="submit" style="width:100%;">Masuk</button>
+      </form>
+      <div class="login-hint">
+        Demo akun Manager: <code>manager</code> / <code>manager123</code><br>
+        Demo akun Karyawan: <code>karyawan</code> / <code>karyawan123</code>
+      </div>
+    </div>
+  </div>`;
+}
+function renderShell(content){
+  const items = [
+    ['dashboard','Dashboard'],
+    ['bahan','Bahan Baku'],
+    ['resep','Resep Adonan (BOM)'],
+    ['produk','Produk Jadi'],
+    ['mixing','Pembuatan Adonan'],
+    ['produksi','Produksi Harian'],
+    ['pembelian','Pembelian Bahan'],
+    ['riwayat','Riwayat'],
+  ];
+  if (currentUser.role==='manager') items.push(['pengaturan','Pengaturan']);
+  return `
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">📦</span><span class="brand-text">Production &amp;<br>Inventory Mgmt</span></div>
+      <nav>${items.map(([v,l])=>`<button class="nav-item ${state.view===v?'active':''}" onclick="goto('${v}')">${l}</button>`).join('')}</nav>
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <span class="user-name">${escapeHtml(currentUser.nama)}</span>
+          <span class="user-role">${currentUser.role==='manager'?'Manager':'Karyawan'}</span>
+        </div>
+        <button class="btn btn-outline btn-small" onclick="logout()">Keluar</button>
+      </div>
+    </aside>
+    <main class="main"><div class="main-inner">${content}</div></main>
+  </div>`;
+}
+function renderContent(){
+  switch(state.view){
+    case 'dashboard': return renderDashboard();
+    case 'bahan': return renderBahanBaku();
+    case 'resep': return renderResep();
+    case 'produk': return renderProdukJadi();
+    case 'mixing': return renderMixingPage();
+    case 'produksi': return renderProduksiHarianPage();
+    case 'pembelian': return renderPembelian();
+    case 'riwayat': return renderRiwayat();
+    case 'pengaturan': return renderPengaturan();
+    default: return renderDashboard();
+  }
+}
+function render(){
+  const app = document.getElementById('app');
+  if (!currentUser){ app.innerHTML = renderLogin(); return; }
+  app.innerHTML = renderShell(renderContent());
+  if (state.view==='resep' && state.resepEditingId!==null && currentUser.role==='manager') mountResepEditor();
+  if (state.view==='resep' && state.produkEditingId!==null && currentUser.role==='manager') mountProdukEditor();
+  if (state.view==='produksi' && state.resepAdonan.length>0) mountProduksiHarianForm();
+  if (state.view==='pembelian') mountPembelianRows();
+  if (state.view==='riwayat' && state.editProduksiId!==null && currentUser.role==='manager') mountProduksiEditForm();
+}
+
+/* ============ DASHBOARD ============ */
+function ensureTodayStats(){
+  const today = todayStr();
+  const lowCount = state.bahanBaku.filter(b=>b.stok<=b.stokMin).length;
+  const prodQty = state.produksiLog.filter(p=>p.tanggal===today).reduce((s,p)=>s+p.totalDipakai,0);
+  const invRp = computeInventoryUsageRpForDate(today);
+  let entry = state.dailyStats.find(d=>d.tanggal===today);
+  if (!entry){ entry = {tanggal:today, lowStockCount:0, produksiQty:0, inventoryUsageRp:0}; state.dailyStats.push(entry); }
+  entry.lowStockCount = lowCount; entry.produksiQty = prodQty; entry.inventoryUsageRp = invRp;
+  state.dailyStats.sort((a,b)=>a.tanggal.localeCompare(b.tanggal));
+  if (state.dailyStats.length>30) state.dailyStats = state.dailyStats.slice(-30);
+  persistKey('pim_dailystats', state.dailyStats);
+}
+function renderTrendChart(){
+  const isManager = currentUser.role==='manager';
+  const data = state.dailyStats.slice(-7);
+  if (data.length===0) return '<p class="empty">Belum ada data tren.</p>';
+  const w = 640, h = 230, padL = 34, padR = 34, padT = 16, padB = 30;
+  const innerW = w-padL-padR, innerH = h-padT-padB;
+  const n = data.length;
+  const maxProd = Math.max(1, ...data.map(d=>d.produksiQty));
+  const maxLow = Math.max(1, ...data.map(d=>d.lowStockCount));
+  const maxInv = Math.max(1, ...data.map(d=>d.inventoryUsageRp||0));
+  function pts(values, maxVal){
+    return values.map((v,i)=>{
+      const x = padL + (n===1?innerW/2:(i*(innerW/(n-1))));
+      const y = padT + innerH - (v/maxVal)*innerH;
+      return [x,y,v];
+    });
+  }
+  function path(points){ return points.map((p,i)=>(i===0?'M':'L')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '); }
+  const prodPts = pts(data.map(d=>d.produksiQty), maxProd);
+  const lowPts = pts(data.map(d=>d.lowStockCount), maxLow);
+  const invPts = isManager ? pts(data.map(d=>d.inventoryUsageRp||0), maxInv) : null;
+  const gridLines = [0,0.25,0.5,0.75,1].map(f=>{
+    const y = padT + innerH - f*innerH;
+    return `<line x1="${padL}" y1="${y}" x2="${w-padR}" y2="${y}" stroke="var(--border)" stroke-width="1"/>`;
+  }).join('');
+  const xLabels = data.map((d,i)=>{
+    const x = padL + (n===1?innerW/2:(i*(innerW/(n-1))));
+    return `<text x="${x}" y="${h-8}" font-size="10" fill="var(--text-muted)" text-anchor="middle" font-family="IBM Plex Mono, monospace">${formatDateShort(d.tanggal)}</text>`;
+  }).join('');
+  const prodCircles = prodPts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="var(--accent)"><title>Produksi: ${fmtNum(p[2])} pcs</title></circle>`).join('');
+  const lowCircles = lowPts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="var(--danger)"><title>Stok menipis: ${fmtNum(p[2])} item</title></circle>`).join('');
+  const invCircles = isManager ? invPts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="var(--info)"><title>Pemakaian inventory: ${formatRupiah(p[2])}</title></circle>`).join('') : '';
+  return `
+    <div class="chart-legend">
+      <span><span class="legend-dot" style="background:var(--accent)"></span>Produksi per hari (pcs)</span>
+      <span><span class="legend-dot" style="background:var(--danger)"></span>Jumlah bahan stok menipis</span>
+      ${isManager?`<span><span class="legend-dot" style="background:var(--info)"></span>Pemakaian inventory (Rp)</span>`:''}
+    </div>
+    <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; max-width:${w}px;">
+      ${gridLines}
+      <path d="${path(prodPts)}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+      <path d="${path(lowPts)}" fill="none" stroke="var(--danger)" stroke-width="2.5" stroke-dasharray="5,4"/>
+      ${isManager?`<path d="${path(invPts)}" fill="none" stroke="var(--info)" stroke-width="2.5" stroke-dasharray="2,3"/>`:''}
+      ${prodCircles}${lowCircles}${invCircles}
+      ${xLabels}
+    </svg>
+  `;
+}
+function renderForecastTable(){
+  if (state.bahanBaku.length===0) return '<p class="empty">Belum ada bahan baku.</p>';
+  const yesterday = yesterdayStr();
+  const rows = state.bahanBaku.map(b=>{
+    const usage = computeBahanUsageForDate(b.id, yesterday);
+    let sisaText, colorVar;
+    if (usage<=0){ sisaText = 'Tidak terpakai kemarin'; colorVar = 'var(--text-muted)'; }
+    else {
+      const sisaHari = b.stok/usage;
+      colorVar = sisaHari<3 ? 'var(--danger)' : (sisaHari<7 ? 'var(--warn)' : 'var(--good)');
+      sisaText = fmtNum(Math.round(sisaHari*10)/10) + ' hari';
+    }
+    return `<tr>
+      <td>${escapeHtml(b.nama)}</td>
+      <td class="num mono">${fmtNum(b.stok)} ${escapeHtml(b.satuan)}</td>
+      <td class="num mono">${usage>0?fmtNum(usage)+' '+escapeHtml(b.satuan):'-'}</td>
+      <td class="num mono" style="color:${colorVar};">${sisaText}</td>
+    </tr>`;
+  }).join('');
+  return `<table class="table">
+    <thead><tr><th>Bahan</th><th class="num">Stok Saat Ini</th><th class="num">Pemakaian Kemarin (Mixing)</th><th class="num">Perkiraan Cukup Untuk</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+function renderDoughStockTable(){
+  const rows = state.resepAdonan.map(r=>{
+    const d = findDough(r.id);
+    return `<tr><td>${escapeHtml(r.nama)}</td><td>${escapeHtml(r.kategori||'-')}</td><td class="num mono">${fmtNum(d.freshStok)} pcs</td><td class="num mono">${fmtNum(d.frozenStok)} pcs</td></tr>`;
+  }).join('');
+  return `<table class="table"><thead><tr><th>Jenis Adonan</th><th>Kategori</th><th class="num">Fresh Dough</th><th class="num">Frozen Dough</th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="empty">Belum ada jenis adonan.</td></tr>'}</tbody></table>`;
+}
+function renderDashboard(){
+  ensureTodayStats();
+  const isManager = currentUser.role==='manager';
+  const lowStockItems = state.bahanBaku.filter(b=>b.stok<=b.stokMin);
+  const produksiHariIni = state.produksiLog.filter(p=>p.tanggal===todayStr());
+  const invRpToday = computeInventoryUsageRpForDate(todayStr());
+  const produkTable = isManager ? `
+    <div class="card">
+      <h3>HPP &amp; Kapasitas Mixing per Jenis Adonan</h3>
+      <table class="table">
+        <thead><tr><th>Jenis Adonan</th><th class="num">Yield/Batch</th><th class="num">Total Biaya/Batch</th><th class="num">HPP/Pcs</th><th class="num">Bisa Mixing Sekarang</th></tr></thead>
+        <tbody>
+          ${state.resepAdonan.length ? state.resepAdonan.map(r=>`
+            <tr>
+              <td>${escapeHtml(r.nama)}</td>
+              <td class="num">${r.yieldPerBatch} pcs</td>
+              <td class="num mono">${formatRupiah(computeBiayaBahan(r))}</td>
+              <td class="num mono">${formatRupiah(computeHPPPerPcs(r))}</td>
+              <td class="num mono">${computeMaxBatchProducible(r)} batch</td>
+            </tr>`).join('') : `<tr><td colspan="5" class="empty">Belum ada resep adonan.</td></tr>`}
+        </tbody>
+      </table>
+    </div>` : `
+    <div class="card">
+      <h3>Kapasitas Mixing Saat Ini</h3>
+      <table class="table">
+        <thead><tr><th>Jenis Adonan</th><th class="num">Bisa Mixing Sekarang</th></tr></thead>
+        <tbody>
+          ${state.resepAdonan.length ? state.resepAdonan.map(r=>`
+            <tr><td>${escapeHtml(r.nama)}</td><td class="num mono">${computeMaxBatchProducible(r)} batch</td></tr>`).join('') : `<tr><td colspan="2" class="empty">Belum ada resep adonan.</td></tr>`}
+        </tbody>
+      </table>
+    </div>`;
+  return `
+    ${state.flash?renderFlash(state.flash):''}
+    <div class="section-header"><h2>Dashboard</h2></div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-label">Total Jenis Adonan</div><div class="stat-value">${state.resepAdonan.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Total Bahan Baku</div><div class="stat-value">${state.bahanBaku.length}</div></div>
+      <div class="stat-card ${lowStockItems.length>0?'stat-danger':''}"><div class="stat-label">Stok Menipis</div><div class="stat-value">${lowStockItems.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Produksi Hari Ini</div><div class="stat-value">${produksiHariIni.length}</div></div>
+      ${isManager?`<div class="stat-card"><div class="stat-label">Pemakaian Inventory Hari Ini</div><div class="stat-value" style="font-size:1.15rem;">${formatRupiah(invRpToday)}</div></div>`:''}
+    </div>
+    ${lowStockItems.length>0 ? `<div class="alert alert-danger"><strong>Peringatan stok menipis:</strong> ${lowStockItems.map(b=>`${escapeHtml(b.nama)} (sisa ${fmtNum(b.stok)} ${escapeHtml(b.satuan)})`).join(', ')}</div>` : ''}
+    <div class="card">
+      <h3>Tren 7 Hari Terakhir</h3>
+      ${renderTrendChart()}
+    </div>
+    <div class="card">
+      <h3>Stok Adonan Hari Ini (Fresh &amp; Frozen Dough)</h3>
+      ${renderDoughStockTable()}
+    </div>
+    <div class="card">
+      <h3>Forecast Kecukupan Bahan Baku</h3>
+      <p class="empty" style="margin-top:-4px;">Dihitung dari pemakaian bahan saat mixing kemarin dibagi ke stok hari ini.</p>
+      ${renderForecastTable()}
+    </div>
+    ${produkTable}
+  `;
+}
+
+/* ============ BAHAN BAKU ============ */
+function openBahanEditor(id){ if (currentUser.role!=='manager') return; state.bahanEditingId = id; render(); }
+function closeBahanEditor(){ state.bahanEditingId = null; render(); }
+function saveBahanForm(e, existingId){
+  e.preventDefault();
+  if (currentUser.role!=='manager') return;
+  const nama = document.getElementById('bahanNama').value.trim();
+  const satuan = document.getElementById('bahanSatuan').value.trim();
+  const harga = parseFloat(document.getElementById('bahanHarga').value)||0;
+  const stok = parseFloat(document.getElementById('bahanStok').value)||0;
+  const stokMin = parseFloat(document.getElementById('bahanStokMin').value)||0;
+  if (!nama || !satuan){ alert('Lengkapi nama dan satuan.'); return; }
+  if (existingId){
+    const b = state.bahanBaku.find(x=>x.id===existingId);
+    b.nama=nama; b.satuan=satuan; b.harga=harga; b.stok=stok; b.stokMin=stokMin;
+  } else {
+    state.bahanBaku.push({ id: uid('b'), nama, satuan, harga, stok, stokMin });
+  }
+  saveAll();
+  state.bahanEditingId = null;
+  state.flash = {type:'success', text:`Bahan baku "${nama}" berhasil disimpan.`};
+  render();
+}
+function deleteBahan(id){
+  if (currentUser.role!=='manager') return;
+  const b = state.bahanBaku.find(x=>x.id===id);
+  if (!confirm(`Hapus bahan baku "${b?b.nama:''}"? Resep yang menggunakannya akan terpengaruh.`)) return;
+  state.bahanBaku = state.bahanBaku.filter(x=>x.id!==id);
+  saveAll();
+  render();
+}
+function renderBahanBaku(){
+  const isManager = currentUser.role==='manager';
+  const rows = state.bahanBaku.map(b=>{
+    const low = b.stok<=b.stokMin;
+    return `<tr class="${low?'row-danger':''}">
+      <td>${escapeHtml(b.nama)}</td>
+      <td class="num mono">${fmtNum(b.stok)} ${escapeHtml(b.satuan)}</td>
+      <td class="num mono">${fmtNum(b.stokMin)} ${escapeHtml(b.satuan)}</td>
+      <td class="num mono">${formatRupiah(b.harga)} / ${escapeHtml(b.satuan)}</td>
+      <td>${low?'<span class="badge badge-danger">Menipis</span>':'<span class="badge badge-ok">Aman</span>'}</td>
+      ${isManager?`<td class="actions"><button class="btn-link" onclick="openBahanEditor('${b.id}')">Ubah</button> <button class="btn-link danger" onclick="deleteBahan('${b.id}')">Hapus</button></td>`:''}
+    </tr>`;
+  }).join('');
+  let editorHtml = '';
+  if (isManager && state.bahanEditingId!==null){
+    const isNew = state.bahanEditingId==='new';
+    const b = isNew ? {nama:'',satuan:'',harga:0,stok:0,stokMin:0} : state.bahanBaku.find(x=>x.id===state.bahanEditingId);
+    editorHtml = `
+    <div class="card editor-card">
+      <h3>${isNew?'Tambah Bahan Baru':'Ubah Bahan: '+escapeHtml(b.nama)}</h3>
+      <form onsubmit="saveBahanForm(event, ${isNew?'null':`'${state.bahanEditingId}'`})">
+        <div class="form-row">
+          <label>Nama Bahan<input type="text" id="bahanNama" value="${escapeHtml(b.nama)}" required></label>
+          <label>Satuan<input type="text" id="bahanSatuan" value="${escapeHtml(b.satuan)}" placeholder="gram / ml / butir" required></label>
+        </div>
+        <div class="form-row">
+          <label>Harga per Satuan (Rp)<input type="number" id="bahanHarga" min="0" step="any" value="${b.harga}" required></label>
+          <label>Stok Saat Ini<input type="number" id="bahanStok" min="0" step="any" value="${b.stok}" required></label>
+          <label>Stok Minimum<input type="number" id="bahanStokMin" min="0" step="any" value="${b.stokMin}" required></label>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Simpan</button>
+          <button class="btn btn-outline" type="button" onclick="closeBahanEditor()">Batal</button>
+        </div>
+      </form>
+    </div>`;
+  }
+  return `
+    ${state.flash?renderFlash(state.flash):''}
+    <div class="section-header">
+      <h2>Bahan Baku &amp; Stok</h2>
+      ${isManager?`<button class="btn btn-primary" onclick="openBahanEditor('new')">+ Tambah Bahan</button>`:''}
+    </div>
+    <table class="table">
+      <thead><tr><th>Nama</th><th class="num">Stok</th><th class="num">Stok Minimum</th><th class="num">Harga/Satuan</th><th>Status</th>${isManager?'<th>Aksi</th>':''}</tr></thead>
+      <tbody>${rows || `<tr><td colspan="6" class="empty">Belum ada bahan baku.</td></tr>`}</tbody>
+    </table>
+    ${editorHtml}
+  `;
+}
+
+/* ============ RESEP ADONAN (BOM) ============ */
+function openResepEditor(id){ if (currentUser.role!=='manager') return; state.resepEditingId = id; render(); }
+function closeResepEditor(){ state.resepEditingId = null; render(); }
+function deleteResep(id){
+  if (currentUser.role!=='manager') return;
+  const r = state.resepAdonan.find(x=>x.id===id);
+  if (!confirm(`Hapus jenis adonan "${r?r.nama:''}"?`)) return;
+  state.resepAdonan = state.resepAdonan.filter(x=>x.id!==id);
+  saveAll();
+  render();
+}
+function renderResep(){
+  const isManager = currentUser.role==='manager';
+  const list = state.resepAdonan.map(r=>{
+    const maxBatch = computeMaxBatchProducible(r);
+    const dough = findDough(r.id);
+    const capColor = maxBatch<=0 ? 'var(--danger)' : 'var(--good)';
+    if (!isManager){
+      return `
+      <div class="recipe-card">
+        <div class="recipe-head"><h3>${escapeHtml(r.nama)}</h3></div>
+        <div class="recipe-meta">
+          Kategori: ${escapeHtml(r.kategori||'-')}<br>
+          Bisa mixing sekarang: <span class="mono" style="color:${capColor};">${maxBatch} batch</span> (yield ${r.yieldPerBatch} pcs/batch)<br>
+          Fresh Dough: <span class="mono">${fmtNum(dough.freshStok)} pcs</span> &middot; Frozen Dough: <span class="mono">${fmtNum(dough.frozenStok)} pcs</span>
+        </div>
+      </div>`;
+    }
+    const hpp = computeHPPPerPcs(r);
+    const komposisiText = r.komposisi.map(k=>{
+      const b = state.bahanBaku.find(x=>x.id===k.bahanId);
+      return `${fmtNum(k.jumlah)} ${b?escapeHtml(b.satuan):''} ${b?escapeHtml(b.nama):'(bahan dihapus)'}`;
+    }).join(', ');
+    return `
+      <div class="recipe-card">
+        <div class="recipe-head">
+          <h3>${escapeHtml(r.nama)}</h3>
+          <div class="recipe-hpp">HPP: <span class="mono">${formatRupiah(hpp)}</span>/pcs</div>
+        </div>
+        <div class="recipe-meta">
+          Kategori: ${escapeHtml(r.kategori||'-')} &middot; Yield: ${r.yieldPerBatch} pcs/batch &middot; Total biaya bahan/batch: <span class="mono">${formatRupiah(computeBiayaBahan(r))}</span><br>
+          Bisa mixing sekarang: <span class="mono" style="color:${capColor};">${maxBatch} batch</span><br>
+          Fresh Dough: <span class="mono">${fmtNum(dough.freshStok)} pcs</span> &middot; Frozen Dough: <span class="mono">${fmtNum(dough.frozenStok)} pcs</span>
+        </div>
+        <div class="recipe-komposisi">${komposisiText}</div>
+        <div class="recipe-actions"><button class="btn-link" onclick="openResepEditor('${r.id}')">Ubah Komposisi</button><button class="btn-link danger" onclick="deleteResep('${r.id}')">Hapus</button></div>
+        <div class="produk-sublist">
+          <h4 style="font-size:0.85rem; margin-top:14px; border-top:1px dashed var(--border); padding-top:10px;">Produk Jadi dari Adonan Ini</h4>
+          ${state.produk.filter(p=>p.doughTypeId===r.id).map(p=>{
+            const biayaTambahan = computeProdukBiayaBahan(p);
+            const ringkasBahan = (p.komposisi||[]).map(k=>{
+              const b = state.bahanBaku.find(x=>x.id===k.bahanId);
+              return `${fmtNum(k.jumlah)} ${b?escapeHtml(b.satuan):''} ${b?escapeHtml(b.nama):'(bahan dihapus)'}`;
+            }).join(', ');
+            return `<div style="margin-bottom:8px; font-size:0.8rem;">
+              <strong>${escapeHtml(p.nama)}</strong> — HPP produk: <span class="mono">${formatRupiah(hpp+biayaTambahan)}</span>/pcs<br>
+              <span class="empty">Bahan tambahan per pcs: ${ringkasBahan || 'tidak ada'}</span>
+              <button class="btn-link" onclick="openProdukEditor('${p.id}','${r.id}')">Ubah</button>
+              <button class="btn-link danger" onclick="deleteProduk('${p.id}')">Hapus</button>
+            </div>`;
+          }).join('') || '<p class="empty">Belum ada produk jadi untuk adonan ini.</p>'}
+          <button class="btn btn-ghost" style="margin:6px 0 0;" onclick="openProdukEditor('new','${r.id}')">+ Tambah Produk Jadi</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+  return `
+    ${state.flash?renderFlash(state.flash):''}
+    <div class="section-header">
+      <h2>Resep Adonan (Bill of Materials)</h2>
+      ${isManager?`<button class="btn btn-primary" onclick="openResepEditor('new')">+ Tambah Jenis Adonan</button>`:''}
+    </div>
+    <div class="recipe-grid">${list || '<p class="empty">Belum ada resep adonan.</p>'}</div>
+    ${(isManager && state.resepEditingId!==null) ? `<div id="resepEditorArea" style="margin-top:20px;"></div>` : ''}
+    ${(isManager && state.produkEditingId!==null) ? `<div id="produkEditorArea" style="margin-top:20px;"></div>` : ''}
+  `;
+}
+function mountResepEditor(){
+  const container = document.getElementById('resepEditorArea');
+  if (!container) return;
+  const isNew = state.resepEditingId === 'new';
+  const resep = isNew ? {id:null, nama:'', kategori:'', yieldPerBatch:1, komposisi:[]} : state.resepAdonan.find(r=>r.id===state.resepEditingId);
+  if (!resep) return;
+  container.innerHTML = `
+    <div class="card editor-card">
+      <h3>${isNew ? 'Tambah Jenis Adonan Baru' : 'Ubah Komposisi: '+escapeHtml(resep.nama)}</h3>
+      <div class="form-row">
+        <label>Nama Adonan<input id="resepNama" type="text" value="${escapeHtml(resep.nama)}" required></label>
+        <label>Kategori<input id="resepKategori" type="text" list="kategoriList" value="${escapeHtml(resep.kategori||'')}" placeholder="pilih atau ketik kategori"></label>
+        <label>Yield Adonan per Batch (pcs)<input id="resepYield" type="number" min="1" step="1" value="${resep.yieldPerBatch}" oninput="previewHPP()" required></label>
+      </div>
+      <datalist id="kategoriList">${KATEGORI_ADONAN.map(k=>`<option value="${k}">`).join('')}</datalist>
+      <div id="komposisiRows"></div>
+      <button type="button" class="btn btn-ghost" onclick="addKomposisiRow()">+ Tambah Bahan</button>
+      <div class="hpp-preview">Estimasi HPP per pcs adonan: <span id="hppPreviewValue">Rp 0</span></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-primary" onclick="saveResepForm(${resep.id?`'${resep.id}'`:'null'})">Simpan Resep</button>
+        <button type="button" class="btn btn-outline" onclick="closeResepEditor()">Batal</button>
+      </div>
+    </div>
+  `;
+  if (resep.komposisi.length===0) addKomposisiRow();
+  else resep.komposisi.forEach(k=>addKomposisiRow(k.bahanId, k.jumlah));
+  previewHPP();
+}
+function addKomposisiRow(bahanId, jumlah){
+  const rowsContainer = document.getElementById('komposisiRows');
+  if (!rowsContainer) return;
+  if (state.bahanBaku.length===0){ rowsContainer.innerHTML = '<p class="empty">Belum ada bahan baku. Tambahkan bahan baku terlebih dahulu.</p>'; return; }
+  const row = document.createElement('div');
+  row.className = 'komposisi-row';
+  const options = state.bahanBaku.map(b=>`<option value="${b.id}" ${b.id===bahanId?'selected':''}>${escapeHtml(b.nama)} (${escapeHtml(b.satuan)})</option>`).join('');
+  row.innerHTML = `
+    <select class="row-bahan" onchange="previewHPP()">${options}</select>
+    <input class="row-jumlah" type="number" min="0" step="any" value="${jumlah!==undefined?jumlah:0}" oninput="previewHPP()" placeholder="jumlah per batch">
+    <button type="button" class="btn-icon" onclick="this.parentElement.remove(); previewHPP();" title="Hapus bahan ini">&times;</button>
+  `;
+  rowsContainer.appendChild(row);
+}
+function previewHPP(){
+  const rows = document.querySelectorAll('#komposisiRows .komposisi-row');
+  let total = 0;
+  rows.forEach(row=>{
+    const bahanId = row.querySelector('.row-bahan')?.value;
+    const jumlah = parseFloat(row.querySelector('.row-jumlah')?.value)||0;
+    const b = state.bahanBaku.find(x=>x.id===bahanId);
+    if (b) total += b.harga*jumlah;
+  });
+  const yieldEl = document.getElementById('resepYield');
+  const yieldVal = yieldEl ? (parseFloat(yieldEl.value)||1) : 1;
+  const hpp = total/yieldVal;
+  const el = document.getElementById('hppPreviewValue');
+  if (el) el.textContent = formatRupiah(hpp) + '  (Total biaya bahan per batch: ' + formatRupiah(total) + ')';
+}
+function saveResepForm(existingId){
+  if (currentUser.role!=='manager') return;
+  const nama = document.getElementById('resepNama').value.trim();
+  const kategori = document.getElementById('resepKategori').value.trim();
+  const yieldPerBatch = parseFloat(document.getElementById('resepYield').value)||1;
+  if (!nama){ alert('Nama adonan wajib diisi.'); return; }
+  const rows = document.querySelectorAll('#komposisiRows .komposisi-row');
+  const komposisi = [];
+  rows.forEach(row=>{
+    const bahanId = row.querySelector('.row-bahan')?.value;
+    const jumlah = parseFloat(row.querySelector('.row-jumlah')?.value)||0;
+    if (bahanId && jumlah>0) komposisi.push({bahanId, jumlah});
+  });
+  if (komposisi.length===0){ alert('Tambahkan minimal 1 bahan dengan jumlah lebih dari 0.'); return; }
+  if (existingId){
+    const r = state.resepAdonan.find(x=>x.id===existingId);
+    r.nama = nama; r.kategori = kategori; r.yieldPerBatch = yieldPerBatch; r.komposisi = komposisi;
+  } else {
+    state.resepAdonan.push({ id: uid('r'), nama, kategori, yieldPerBatch, komposisi });
+  }
+  saveAll();
+  state.resepEditingId = null;
+  state.flash = {type:'success', text:`Resep adonan "${nama}" berhasil disimpan.`};
+  render();
+}
+
+/* ============ PRODUK JADI (dikelola dari halaman Resep Adonan; di sini hanya tampilan stok) ============ */
+function openProdukEditor(id, doughTypeId){
+  if (currentUser.role!=='manager') return;
+  state.produkEditingId = id;
+  state.produkEditingDoughTypeId = doughTypeId;
+  render();
+}
+function closeProdukEditor(){ state.produkEditingId = null; state.produkEditingDoughTypeId = null; render(); }
+function mountProdukEditor(){
+  const container = document.getElementById('produkEditorArea');
+  if (!container) return;
+  const isNew = state.produkEditingId === 'new';
+  const doughTypeId = state.produkEditingDoughTypeId;
+  const dough = state.resepAdonan.find(r=>r.id===doughTypeId);
+  const produk = isNew ? {id:null, nama:'', doughTypeId, komposisi:[]} : state.produk.find(p=>p.id===state.produkEditingId);
+  if (!produk || !dough) return;
+  container.innerHTML = `
+    <div class="card editor-card">
+      <h3>${isNew?'Tambah Produk Jadi untuk '+escapeHtml(dough.nama):'Ubah Produk: '+escapeHtml(produk.nama)}</h3>
+      <p class="empty" style="margin-top:-4px;">Jenis adonan dasar: <strong>${escapeHtml(dough.nama)}</strong> (tidak dapat diubah di sini — hapus &amp; buat baru dari adonan lain jika salah pilih).</p>
+      <div class="form-row">
+        <label>Nama Produk<input id="produkNama" type="text" value="${escapeHtml(produk.nama)}" required></label>
+      </div>
+      <p class="empty">Bahan tambahan (opsional) yang dibutuhkan per 1 pcs produk ini, di luar adonan dasarnya (mis. topping, isian).</p>
+      <div id="produkKomposisiRows"></div>
+      <button type="button" class="btn btn-ghost" onclick="addProdukKomposisiRow()">+ Tambah Bahan</button>
+      <div class="form-actions">
+        <button type="button" class="btn btn-primary" onclick="saveProdukForm(${produk.id?`'${produk.id}'`:'null'}, '${doughTypeId}')">Simpan Produk</button>
+        <button type="button" class="btn btn-outline" onclick="closeProdukEditor()">Batal</button>
+      </div>
+    </div>
+  `;
+  (produk.komposisi||[]).forEach(k=>addProdukKomposisiRow(k.bahanId, k.jumlah));
+}
+function addProdukKomposisiRow(bahanId, jumlah){
+  const c = document.getElementById('produkKomposisiRows');
+  if (!c) return;
+  if (state.bahanBaku.length===0){ c.innerHTML = '<p class="empty">Belum ada bahan baku.</p>'; return; }
+  const row = document.createElement('div');
+  row.className = 'komposisi-row';
+  const options = state.bahanBaku.map(b=>`<option value="${b.id}" ${b.id===bahanId?'selected':''}>${escapeHtml(b.nama)} (${escapeHtml(b.satuan)})</option>`).join('');
+  row.innerHTML = `
+    <select class="prk-bahan">${options}</select>
+    <input class="prk-jumlah" type="number" min="0" step="any" value="${jumlah!==undefined?jumlah:0}" placeholder="jumlah per pcs">
+    <button type="button" class="btn-icon" onclick="this.parentElement.remove();" title="Hapus bahan ini">&times;</button>
+  `;
+  c.appendChild(row);
+}
+function saveProdukForm(existingId, doughTypeId){
+  if (currentUser.role!=='manager') return;
+  const nama = document.getElementById('produkNama').value.trim();
+  if (!nama){ alert('Nama produk wajib diisi.'); return; }
+  const rows = document.querySelectorAll('#produkKomposisiRows .komposisi-row');
+  const komposisi = [];
+  rows.forEach(row=>{
+    const bahanId = row.querySelector('.prk-bahan')?.value;
+    const jumlah = parseFloat(row.querySelector('.prk-jumlah')?.value)||0;
+    if (bahanId && jumlah>0) komposisi.push({bahanId, jumlah});
+  });
+  if (existingId){
+    const p = state.produk.find(x=>x.id===existingId);
+    p.nama = nama; p.komposisi = komposisi;
+  } else {
+    state.produk.push({ id: uid('pr'), nama, doughTypeId, komposisi });
+  }
+  saveAll();
+  state.produkEditingId = null;
+  state.produkEditingDoughTypeId = null;
+  state.flash = {type:'success', text:`Produk "${nama}" berhasil disimpan.`};
+  render();
+}
+function deleteProduk(id){
+  if (currentUser.role!=='manager') return;
+  const p = state.produk.find(x=>x.id===id);
+  if (!confirm(`Hapus produk "${p?p.nama:''}"?`)) return;
+  state.produk = state.produk.filter(x=>x.id!==id);
+  saveAll();
+  render();
+}
+function renderProdukJadi(){
+  const rows = state.produk.map(p=>{
+    const dough = state.resepAdonan.find(r=>r.id===p.doughTypeId);
+    const stokRec = findProdukStok(p.id);
+    const ringkasBahan = (p.komposisi||[]).map(k=>{
+      const b = state.bahanBaku.find(x=>x.id===k.bahanId);
+      return `${fmtNum(k.jumlah)} ${b?escapeHtml(b.satuan):''} ${b?escapeHtml(b.nama):'(bahan dihapus)'}`;
+    }).join(', ') || '-';
+    return `<tr>
+      <td>${escapeHtml(p.nama)}</td>
+      <td>${dough?escapeHtml(dough.nama):'(adonan dihapus)'}</td>
+      <td>${ringkasBahan}</td>
+      <td class="num mono">${fmtNum(stokRec.stok)} pcs</td>
+    </tr>`;
+  }).join('');
+  return `
+    ${state.flash?renderFlash(state.flash):''}
+    <div class="section-header">
+      <h2>Produk Jadi</h2>
+    </div>
+    <p class="empty">Nama produk dan komposisi bahan tambahannya diatur dari halaman <strong>Resep Adonan (BOM)</strong>, di setiap jenis adonan terkait.</p>
+    <table class="table"><thead><tr><th>Nama Produk</th><th>Jenis Adonan</th><th>Bahan Tambahan / Pcs</th><th class="num">Stok Saat Ini</th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="4" class="empty">Belum ada produk jadi.</td></tr>`}</tbody></table>
+  `;
+}
+
+/* ============ PEMBUATAN ADONAN (MIXING) ============ */
+function renderMixingPage(){
+  if (state.resepAdonan.length===0){
+    return `${state.flash?renderFlash(state.flash):''}<div class="card"><h2>Pembuatan Adonan (Mixing)</h2><p class="empty">Belum ada resep adonan. Minta manager menambahkan resep adonan terlebih dahulu.</p></div>`;
+  }
+  const options = state.resepAdonan.map(r=>{
+    const maxBatch = computeMaxBatchProducible(r);
+    return `<option value="${r.id}">${escapeHtml(r.nama)} (${escapeHtml(r.kategori||'-')}) — maks ${maxBatch} batch sekarang</option>`;
+  }).join('');
+  return `
+    ${state.flash?renderFlash(state.flash):''}
+    <div class="card">
+      <h2>Pembuatan Adonan (Mixing)</h2>
+      <p class="empty" style="margin-top:-4px;">Bahan baku otomatis dikurangi sesuai resep, hasilnya menjadi Fresh Dough. Belum ada produk jadi yang dihasilkan pada tahap ini.</p>
+      <form onsubmit="submitMixing(event)">
+        <div class="form-row">
+          <label>Tanggal Produksi<input type="date" id="mxTanggal" value="${todayStr()}" required></label>
+          <label>Jenis Adonan<select id="mxDoughType" required>${options}</select></label>
+          <label>Jumlah Batch<input type="number" id="mxJumlahBatch" min="1" step="1" value="1" required></label>
+        </div>
+        <button class="btn btn-primary" type="submit">Catat Mixing &amp; Kurangi Bahan Baku</button>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Stok Adonan Saat Ini &amp; Simpan Sisa Adonan</h3>
+      <p class="empty" style="margin-top:-4px;">Gunakan "Simpan Sisa Adonan" untuk memindahkan Fresh Dough yang tidak terpakai hari ini menjadi Frozen Dough.</p>
+      ${renderDoughStockPanel()}
+    </div>
+  `;
+}
+function renderDoughStockPanel(){
+  const rows = state.resepAdonan.map(r=>{
+    const d = findDough(r.id);
+    const freezeForm = d.freshStok>0 ? `
+      <input type="number" id="freezeQty_${r.id}" min="0.01" max="${d.freshStok}" step="any" value="${d.freshStok}" style="width:90px; display:inline-block;">
+      <button class="btn btn-outline btn-small" style="width:auto; display:inline-block;" onclick="submitFreeze('${r.id}')">Simpan Sisa Adonan</button>
+    ` : '<span class="empty">Tidak ada fresh dough</span>';
+    return `<tr>
+      <td>${escapeHtml(r.nama)}</td>
+      <td>${escapeHtml(r.kategori||'-')}</td>
+      <td class="num mono">${fmtNum(d.freshStok)} pcs</td>
+      <td class="num mono">${fmtNum(d.frozenStok)} pcs</td>
+      <td>${freezeForm}</td>
+    </tr>`;
+  }).join('');
+  return `<table class="table"><thead><tr><th>Jenis Adonan</th><th>Kategori</th><th class="num">Fresh Dough</th><th class="num">Frozen Dough</th><th>Freeze</th></tr></thead>
+  <tbody>${rows || '<tr><td colspan="5" class="empty">Belum ada jenis adonan.</td></tr>'}</tbody></table>`;
+}
+function submitMixing(e){
+  e.preventDefault();
+  const tanggal = document.getElementById('mxTanggal').value;
+  const doughTypeId = document.getElementById('mxDoughType').value;
+  const jumlahBatch = parseFloat(document.getElementById('mxJumlahBatch').value)||0;
+  const resep = state.resepAdonan.find(r=>r.id===doughTypeId);
+  if (!resep || jumlahBatch<=0){ state.flash={type:'danger', text:'Data mixing tidak valid.'}; render(); return; }
+  const kurang = [];
+  resep.komposisi.forEach(k=>{
+    const b = state.bahanBaku.find(x=>x.id===k.bahanId);
+    const butuh = k.jumlah*jumlahBatch;
+    if (!b || b.stok<butuh) kurang.push(`${b?escapeHtml(b.nama):'(bahan dihapus)'} — butuh ${fmtNum(butuh)}, stok ${b?fmtNum(b.stok):0}`);
+  });
+  if (kurang.length>0){ state.flash = {type:'danger', text:`Stok bahan baku tidak cukup, mixing dibatalkan. Kekurangan: ${kurang.join('; ')}.`}; render(); return; }
+  const bahanUsage = resep.komposisi.map(k=>({bahanId:k.bahanId, jumlah:k.jumlah*jumlahBatch}));
+  bahanUsage.forEach(u=>{ const b = state.bahanBaku.find(x=>x.id===u.bahanId); b.stok -= u.jumlah; });
+  const pcs = resep.yieldPerBatch*jumlahBatch;
+  const doughRec = getDoughRecord(doughTypeId);
+  doughRec.freshStok += pcs;
+  const hppPerPcs = computeHPPPerPcs(resep);
+  const totalBiaya = hppPerPcs*pcs;
+  const batchNumber = generateBatchNumber(tanggal);
+  state.mixingLog.push({ id: uid('mx'), batchNumber, tanggal, doughTypeId, jumlahBatch, pcsDihasilkan: pcs, hppPerPcs, totalBiaya, bahanUsage, user: currentUser.nama });
+  saveAll();
+  state.flash = {type:'success', text:`Mixing "${resep.nama}" ${jumlahBatch} batch berhasil dicatat (No. Batch: ${batchNumber}). Fresh Dough sekarang: ${fmtNum(doughRec.freshStok)} pcs.`};
+  render();
+}
+function generateBatchNumber(tanggal){
+  const parts = String(tanggal).split('-');
+  if (parts.length!==3) return 'BN'+Date.now();
+  const [y,m,d] = parts;
+  const ddmmyy = d.padStart(2,'0') + m.padStart(2,'0') + y.slice(2,4);
+  const countToday = state.mixingLog.filter(x=>x.tanggal===tanggal).length;
+  const seq = String(countToday+1).padStart(3,'0');
+  return 'BN'+ddmmyy+seq;
+}
+function submitFreeze(doughTypeId){
+  const input = document.getElementById('freezeQty_'+doughTypeId);
+  const jumlah = parseFloat(input?.value)||0;
+  const doughRec = getDoughRecord(doughTypeId);
+  if (jumlah<=0 || jumlah>doughRec.freshStok){ alert('Jumlah tidak valid atau melebihi Fresh Dough yang tersedia.'); return; }
+  doughRec.freshStok -= jumlah;
+  doughRec.frozenStok += jumlah;
+  const batchNumber = 'FRZ-'+todayStr().replace(/-/g,'')+'-'+Math.floor(1000+Math.random()*9000);
+  state.freezeLog.push({ id: uid('fz'), doughTypeId, batchNumber, tanggal: todayStr(), jumlah });
+  saveAll();
+  const resep = state.resepAdonan.find(r=>r.id===doughTypeId);
+  state.flash = {type:'success', text:`${fmtNum(jumlah)} pcs adonan "${resep?resep.nama:''}" berhasil disimpan sebagai Frozen Dough (Batch ${batchNumber}).`};
+  render();
+}
+
+/* ============ PRODUKSI HARIAN (Adonan -> Produk Jadi) ============ */
+function renderProduksiHarianPage(){
+  if (state.resepAdonan.length===0){
+    return `${state.flash?renderFlash(state.flash):''}<div class="card"><h2>Produksi Harian</h2><p class="empty">Belum ada resep adonan. Minta manager menambahkan resep adonan terlebih dahulu.</p></div>`;
+  }
+  const isManager = currentUser.role==='manager';
+  const doughOptions = state.resepAdonan.map(r=>{
+    const d = findDough(r.id);
+    return `<option value="${r.id}">${escapeHtml(r.nama)} — Fresh:${fmtNum(d.freshStok)} / Frozen:${fmtNum(d.frozenStok)}</option>`;
+  }).join('');
+  return `
+    ${state.flash?renderFlash(state.flash):''}
+    <div class="card">
+      <h2>Produksi Harian (Adonan &rarr; Produk Jadi)</h2>
+      <p class="empty" style="margin-top:-4px;">Pilih adonan yang dipakai (Fresh/Frozen), lalu bagi menjadi beberapa produk jadi. Bahan baku tidak dikurangi lagi di tahap ini.</p>
+      <form onsubmit="submitProduksiHarian(event)">
+        <div class="form-row">
+          <label>Tanggal Produksi<input type="date" id="phTanggal" value="${todayStr()}" required></label>
+          <label>Jenis Adonan<select id="phDoughType" onchange="refreshPhSumberOptions(); refreshProduksiProdukOptions();">${doughOptions}</select></label>
+          <label>Sumber Adonan<select id="phSumber" onchange="refreshProduksiProdukOptions()"></select></label>
+        </div>
+        <div id="breakdownRows"></div>
+        <button type="button" class="btn btn-ghost" onclick="addBreakdownRow()">+ Tambah Produk</button>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Catat Produksi &amp; Kurangi Stok Adonan</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Riwayat Produksi Terbaru</h3>
+      ${renderProduksiHarianTable([...state.produksiLog].reverse().slice(0,10), isManager)}
+    </div>
+  `;
+}
+function mountProduksiHarianForm(){
+  refreshPhSumberOptions();
+  const c = document.getElementById('breakdownRows');
+  if (!c) return;
+  c.innerHTML = '';
+  addBreakdownRow();
+}
+function refreshPhSumberOptions(){
+  const sel = document.getElementById('phDoughType');
+  const sumberSel = document.getElementById('phSumber');
+  if (!sel || !sumberSel) return;
+  const d = findDough(sel.value);
+  sumberSel.innerHTML = `<option value="fresh">Fresh Dough (${fmtNum(d.freshStok)} pcs tersedia)</option><option value="frozen">Frozen Dough (${fmtNum(d.frozenStok)} pcs tersedia)</option>`;
+}
+function refreshProduksiProdukOptions(){
+  const doughTypeId = document.getElementById('phDoughType')?.value;
+  const produkList = state.produk.filter(p=>p.doughTypeId===doughTypeId);
+  document.querySelectorAll('#breakdownRows .bd-produk').forEach(sel=>{
+    const prevVal = sel.value;
+    sel.innerHTML = produkList.map(p=>`<option value="${p.id}">${escapeHtml(p.nama)}</option>`).join('') || '<option value="">(belum ada produk)</option>';
+    if (produkList.some(p=>p.id===prevVal)) sel.value = prevVal;
+  });
+}
+function addBreakdownRow(produkId, jumlah){
+  const c = document.getElementById('breakdownRows');
+  if (!c) return;
+  const doughTypeId = document.getElementById('phDoughType')?.value;
+  const produkList = state.produk.filter(p=>p.doughTypeId===doughTypeId);
+  const row = document.createElement('div');
+  row.className = 'komposisi-row';
+  const options = produkList.map(p=>`<option value="${p.id}" ${p.id===produkId?'selected':''}>${escapeHtml(p.nama)}</option>`).join('') || '<option value="">(belum ada produk untuk jenis adonan ini)</option>';
+  row.innerHTML = `
+    <select class="bd-produk">${options}</select>
+    <input class="bd-jumlah" type="number" min="0" step="any" value="${jumlah!==undefined?jumlah:0}" placeholder="jumlah pcs">
+    <button type="button" class="btn-icon" onclick="this.parentElement.remove();" title="Hapus baris">&times;</button>
+  `;
+  c.appendChild(row);
+}
+function submitProduksiHarian(e){
+  e.preventDefault();
+  const tanggal = document.getElementById('phTanggal').value;
+  const doughTypeId = document.getElementById('phDoughType').value;
+  const sumber = document.getElementById('phSumber').value;
+  const resep = state.resepAdonan.find(r=>r.id===doughTypeId);
+  const rows = document.querySelectorAll('#breakdownRows .komposisi-row');
+  const breakdown = [];
+  rows.forEach(row=>{
+    const produkId = row.querySelector('.bd-produk')?.value;
+    const jumlah = parseFloat(row.querySelector('.bd-jumlah')?.value)||0;
+    if (produkId && jumlah>0){
+      const prod = state.produk.find(x=>x.id===produkId);
+      breakdown.push({produkId, produkNama: prod?prod.nama:'(produk dihapus)', jumlah});
+    }
+  });
+  if (breakdown.length===0){ state.flash = {type:'danger', text:'Tambahkan minimal 1 produk dengan jumlah lebih dari 0.'}; render(); return; }
+  const totalDipakai = breakdown.reduce((s,b)=>s+b.jumlah,0);
+  const doughRec = getDoughRecord(doughTypeId);
+  const available = sumber==='fresh' ? doughRec.freshStok : doughRec.frozenStok;
+  if (totalDipakai > available){
+    state.flash = {type:'danger', text:`Stok ${sumber==='fresh'?'Fresh':'Frozen'} Dough tidak cukup (tersedia ${fmtNum(available)} pcs, butuh ${fmtNum(totalDipakai)} pcs). Produksi dibatalkan.`};
+    render(); return;
+  }
+  const bahanKebutuhan = {};
+  breakdown.forEach(b=>{
+    const prod = state.produk.find(x=>x.id===b.produkId);
+    if (!prod) return;
+    (prod.komposisi||[]).forEach(k=>{ bahanKebutuhan[k.bahanId] = (bahanKebutuhan[k.bahanId]||0) + k.jumlah*b.jumlah; });
+  });
+  const kurangBahan = [];
+  Object.keys(bahanKebutuhan).forEach(bahanId=>{
+    const bb = state.bahanBaku.find(x=>x.id===bahanId);
+    if (!bb || bb.stok < bahanKebutuhan[bahanId]) kurangBahan.push(`${bb?escapeHtml(bb.nama):'(bahan dihapus)'} — butuh ${fmtNum(bahanKebutuhan[bahanId])}, stok ${bb?fmtNum(bb.stok):0}`);
+  });
+  if (kurangBahan.length>0){
+    state.flash = {type:'danger', text:`Bahan tambahan produk tidak cukup, produksi dibatalkan. Kekurangan: ${kurangBahan.join('; ')}.`};
+    render(); return;
+  }
+  if (sumber==='fresh') doughRec.freshStok -= totalDipakai; else doughRec.frozenStok -= totalDipakai;
+  const bahanUsage = Object.keys(bahanKebutuhan).map(bahanId=>({bahanId, jumlah: bahanKebutuhan[bahanId]}));
+  bahanUsage.forEach(u=>{ const bb = state.bahanBaku.find(x=>x.id===u.bahanId); bb.stok -= u.jumlah; });
+  breakdown.forEach(b=>{ const ps = getProdukStokRecord(b.produkId); ps.stok += b.jumlah; });
+  state.produksiLog.push({ id: uid('ph'), tanggal, doughTypeId, doughTypeNama: resep?resep.nama:'', sumber, totalDipakai, breakdown, bahanUsage, user: currentUser.nama });
+  saveAll();
+  const ringkasan = breakdown.map(b=>`${fmtNum(b.jumlah)} ${b.produkNama}`).join(', ');
+  state.flash = {type:'success', text:`Produksi berhasil dicatat: ${ringkasan} (dari ${sumber==='fresh'?'Fresh':'Frozen'} Dough "${resep?resep.nama:''}").`};
+  render();
+}
+
+/* ============ PEMBELIAN BAHAN (multi-input) ============ */
+function renderPembelian(){
+  const options = state.bahanBaku.map(b=>`<option value="${b.id}">${escapeHtml(b.nama)} (${escapeHtml(b.satuan)}) — saat ini ${formatRupiah(b.harga)}/${escapeHtml(b.satuan)}</option>`).join('');
+  return `
+    ${state.flash?renderFlash(state.flash):''}
+    <div class="card">
+      <h2>Input Pembelian Bahan Baku</h2>
+      <p class="empty" style="margin-top:-4px;">Bisa mencatat beberapa barang sekaligus dari pemasok, tanggal, dan metode pembayaran yang sama. Harga per satuan dihitung otomatis dari Harga sesuai struk dibagi Jumlah (Kuantitas) sesuai struk.</p>
+      <form onsubmit="submitPembelian(event)">
+        <div class="form-row">
+          <label>Pemasok/Toko<input type="text" id="pbPemasokBatch" placeholder="Nama pemasok / toko" required></label>
+          <label>Tanggal Transaksi<input type="date" id="pbTanggalBatch" value="${todayStr()}" required></label>
+          <label>Metode Pembayaran<select id="pbMetodeBatch" required>
+            <option>Tunai</option><option>Transfer Bank</option><option>Kartu Kredit</option><option>Kredit/Tempo</option>
+          </select></label>
+        </div>
+        <div id="pbRows"></div>
+        <button type="button" class="btn btn-ghost" onclick="addPembelianRow()">+ Tambah Barang</button>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Catat Pembelian &amp; Tambah Stok</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Riwayat Pembelian Terbaru</h3>
+      ${renderPembelianTable([...state.pembelianLog].reverse().slice(0,10), false)}
+    </div>
+  `;
+}
+function mountPembelianRows(){
+  const c = document.getElementById('pbRows');
+  if (!c) return;
+  c.innerHTML = '';
+  addPembelianRow();
+}
+function addPembelianRow(){
+  const c = document.getElementById('pbRows');
+  if (!c) return;
+  const row = document.createElement('div');
+  row.className = 'pb-item';
+  const options = state.bahanBaku.map(b=>`<option value="${b.id}">${escapeHtml(b.nama)} (${escapeHtml(b.satuan)})</option>`).join('');
+  row.innerHTML = `
+    <div class="form-row">
+      <label>Nama Barang<select class="pb-bahan" onchange="togglePbNewFields(this)">${options}<option value="__new__">+ Bahan baru...</option></select></label>
+      <label>Harga sesuai struk (Rp)<input class="pb-harga" type="number" min="0.01" step="any" required></label>
+      <label>Jumlah (Kuantitas) sesuai struk<input class="pb-jumlah" type="number" min="0.01" step="any" required></label>
+      <div class="remove-wrap"><button type="button" class="btn-icon" onclick="this.closest('.pb-item').remove();" title="Hapus barang ini">&times;</button></div>
+    </div>
+    <div class="form-row pb-new-fields" style="display:none; margin-top:10px;">
+      <label>Nama Bahan Baru<input class="pb-newnama" type="text"></label>
+      <label>Satuan<input class="pb-newsatuan" type="text" placeholder="gram/ml/butir"></label>
+    </div>
+  `;
+  c.appendChild(row);
+}
+function togglePbNewFields(sel){
+  const item = sel.closest('.pb-item');
+  const box = item.querySelector('.pb-new-fields');
+  box.style.display = sel.value==='__new__' ? 'flex' : 'none';
+}
+function submitPembelian(e){
+  e.preventDefault();
+  const pemasok = document.getElementById('pbPemasokBatch').value.trim();
+  const tanggal = document.getElementById('pbTanggalBatch').value;
+  const metode = document.getElementById('pbMetodeBatch').value;
+  if (!pemasok){ state.flash = {type:'danger', text:'Isi nama pemasok/toko.'}; render(); return; }
+  const rowEls = document.querySelectorAll('#pbRows .pb-item');
+  if (rowEls.length===0){ state.flash = {type:'danger', text:'Tambahkan minimal 1 barang.'}; render(); return; }
+  const items = [];
+  let hasError = false;
+  rowEls.forEach(row=>{
+    if (hasError) return;
+    const sel = row.querySelector('.pb-bahan').value;
+    const hargaStruk = parseFloat(row.querySelector('.pb-harga').value);
+    const jumlah = parseFloat(row.querySelector('.pb-jumlah').value);
+    if (!sel || isNaN(hargaStruk) || hargaStruk<=0 || isNaN(jumlah) || jumlah<=0){ hasError = true; return; }
+    if (sel==='__new__'){
+      const namaBaru = row.querySelector('.pb-newnama').value.trim();
+      const satuanBaru = row.querySelector('.pb-newsatuan').value.trim();
+      if (!namaBaru || !satuanBaru){ hasError = true; return; }
+      items.push({ isNew:true, namaBaru, satuanBaru, hargaStruk, jumlah });
+    } else {
+      items.push({ isNew:false, bahanId: sel, hargaStruk, jumlah });
+    }
+  });
+  if (hasError){ state.flash = {type:'danger', text:'Lengkapi semua baris barang (nama barang, harga sesuai struk, jumlah sesuai struk) dengan benar.'}; render(); return; }
+  const ringkasan = [];
+  items.forEach(it=>{
+    let bahan;
+    if (it.isNew){
+      bahan = { id: uid('b'), nama: it.namaBaru, satuan: it.satuanBaru, harga:0, stok:0, stokMin:0 };
+      state.bahanBaku.push(bahan);
+    } else {
+      bahan = state.bahanBaku.find(b=>b.id===it.bahanId);
+    }
+    const hargaPerSatuan = it.hargaStruk/it.jumlah;
+    bahan.stok += it.jumlah;
+    bahan.harga = hargaPerSatuan;
+    state.pembelianLog.push({
+      id: uid('pb'), pemasok, tanggal, namaBarang: bahan.nama, bahanId: bahan.id,
+      jumlah: it.jumlah, satuan: bahan.satuan, hargaStruk: it.hargaStruk, hargaPerSatuan, metode, user: currentUser.nama
+    });
+    ringkasan.push(`${fmtNum(it.jumlah)} ${bahan.satuan} ${bahan.nama} (@${formatRupiah(hargaPerSatuan)}/${bahan.satuan})`);
+  });
+  saveAll();
+  state.flash = {type:'success', text:`Pembelian dari ${pemasok} (${tanggal}) berhasil dicatat: ${ringkasan.join(', ')}.`};
+  render();
+}
+
+/* ============ RIWAYAT (dengan edit) ============ */
+function renderPembelianTable(list, isManager){
+  if (list.length===0) return '<p class="empty">Belum ada data pembelian.</p>';
+  return `<table class="table"><thead><tr><th>Tanggal</th><th>Pemasok</th><th>Barang</th><th class="num">Jumlah (Struk)</th><th class="num">Harga (Struk)</th><th class="num">Harga/Satuan (Auto)</th><th>Metode</th><th>Oleh</th>${isManager?'<th>Aksi</th>':''}</tr></thead>
+  <tbody>${list.map(p=>`<tr>
+    <td>${escapeHtml(p.tanggal)}</td>
+    <td>${escapeHtml(p.pemasok)}</td>
+    <td>${escapeHtml(p.namaBarang)}</td>
+    <td class="num">${fmtNum(p.jumlah)} ${escapeHtml(p.satuan||'')}</td>
+    <td class="num mono">${p.hargaStruk?formatRupiah(p.hargaStruk):'-'}</td>
+    <td class="num mono">${p.hargaPerSatuan?formatRupiah(p.hargaPerSatuan):'-'}</td>
+    <td>${escapeHtml(p.metode)}</td>
+    <td>${escapeHtml(p.user)}</td>
+    ${isManager?`<td class="actions"><button class="btn-link" onclick="openPembelianEditor('${p.id}')">Ubah</button> <button class="btn-link danger" onclick="deletePembelianEntry('${p.id}')">Hapus</button></td>`:''}
+  </tr>`).join('')}</tbody></table>`;
+}
+function renderMixingTable(list, isManager){
+  if (list.length===0) return '<p class="empty">Belum ada data pembuatan adonan.</p>';
+  return `<table class="table"><thead><tr><th>No. Batch</th><th>Tanggal</th><th>Jenis Adonan</th><th class="num">Jumlah Batch</th><th class="num">Pcs Dihasilkan</th>${isManager?'<th class="num">HPP/Pcs</th><th class="num">Total Biaya</th>':''}<th>Oleh</th>${isManager?'<th>Aksi</th>':''}</tr></thead>
+  <tbody>${list.map(m=>{
+    const doughNama = (state.resepAdonan.find(r=>r.id===m.doughTypeId)||{}).nama || '(adonan dihapus)';
+    return `<tr>
+      <td class="mono">${escapeHtml(m.batchNumber||'-')}</td>
+      <td>${escapeHtml(m.tanggal)}</td>
+      <td>${escapeHtml(doughNama)}</td>
+      <td class="num">${fmtNum(m.jumlahBatch)}</td>
+      <td class="num">${fmtNum(m.pcsDihasilkan)} pcs</td>
+      ${isManager?`<td class="num mono">${formatRupiah(m.hppPerPcs)}</td><td class="num mono">${formatRupiah(m.totalBiaya)}</td>`:''}
+      <td>${escapeHtml(m.user)}</td>
+      ${isManager?`<td class="actions"><button class="btn-link" onclick="openMixingEditor('${m.id}')">Ubah</button> <button class="btn-link danger" onclick="deleteMixingEntry('${m.id}')">Hapus</button></td>`:''}
+    </tr>`;
+  }).join('')}</tbody></table>`;
+}
+function renderProduksiHarianTable(list, isManager){
+  if (list.length===0) return '<p class="empty">Belum ada data produksi.</p>';
+  return `<table class="table"><thead><tr><th>Tanggal</th><th>Jenis Adonan</th><th>Sumber</th><th class="num">Total Dipakai</th><th>Rincian Produk</th><th>Oleh</th>${isManager?'<th>Aksi</th>':''}</tr></thead>
+  <tbody>${list.map(p=>{
+    const doughNama = (state.resepAdonan.find(r=>r.id===p.doughTypeId)||{}).nama || p.doughTypeNama || '(adonan dihapus)';
+    const rincian = p.breakdown.map(b=>`${fmtNum(b.jumlah)} ${escapeHtml(b.produkNama)}`).join(', ');
+    return `<tr>
+      <td>${escapeHtml(p.tanggal)}</td>
+      <td>${escapeHtml(doughNama)}</td>
+      <td>${p.sumber==='fresh'?'Fresh':'Frozen'}</td>
+      <td class="num">${fmtNum(p.totalDipakai)} pcs</td>
+      <td>${rincian}</td>
+      <td>${escapeHtml(p.user)}</td>
+      ${isManager?`<td class="actions"><button class="btn-link" onclick="openProduksiEditor('${p.id}')">Ubah</button> <button class="btn-link danger" onclick="deleteProduksiEntry('${p.id}')">Hapus</button></td>`:''}
+    </tr>`;
+  }).join('')}</tbody></table>`;
+}
+function renderRiwayat(){
+  const isManager = currentUser.role==='manager';
+  return `
+    ${state.flash?renderFlash(state.flash):''}
+    <div class="section-header"><h2>Riwayat Transaksi</h2></div>
+
+    <div class="card">
+      <h3>Riwayat Pembelian Bahan Baku</h3>
+      ${renderPembelianTable([...state.pembelianLog].reverse(), isManager)}
+    </div>
+    ${isManager && state.editPembelianId!==null ? renderPembelianEditForm() : ''}
+
+    <div class="card">
+      <h3>Riwayat Pembuatan Adonan (Mixing)</h3>
+      ${renderMixingTable([...state.mixingLog].reverse(), isManager)}
+    </div>
+    ${isManager && state.editMixingId!==null ? renderMixingEditForm() : ''}
+
+    <div class="card">
+      <h3>Riwayat Produksi Harian (Adonan &rarr; Produk Jadi)</h3>
+      ${renderProduksiHarianTable([...state.produksiLog].reverse(), isManager)}
+    </div>
+    ${isManager && state.editProduksiId!==null ? `<div id="produksiEditArea" style="margin-top:20px;"></div>` : ''}
+  `;
+}
+
+/* ---- Edit: Pembelian ---- */
+function openPembelianEditor(id){ if (currentUser.role!=='manager') return; state.editPembelianId = id; render(); }
+function closePembelianEditor(){ state.editPembelianId = null; render(); }
+function renderPembelianEditForm(){
+  const entry = state.pembelianLog.find(x=>x.id===state.editPembelianId);
+  if (!entry) return '';
+  return `
+  <div class="card editor-card">
+    <h3>Ubah Riwayat Pembelian: ${escapeHtml(entry.namaBarang)}</h3>
+    <p class="empty" style="margin-top:-4px;">Nama barang tidak dapat diubah di sini — hapus dan buat baru jika salah pilih barang.</p>
+    <form onsubmit="savePembelianEdit(event,'${entry.id}')">
+      <div class="form-row">
+        <label>Pemasok<input type="text" id="editPbPemasok" value="${escapeHtml(entry.pemasok)}" required></label>
+        <label>Tanggal<input type="date" id="editPbTanggal" value="${escapeHtml(entry.tanggal)}" required></label>
+        <label>Metode<select id="editPbMetode">${['Tunai','Transfer Bank','Kartu Kredit','Kredit/Tempo'].map(m=>`<option ${m===entry.metode?'selected':''}>${m}</option>`).join('')}</select></label>
+      </div>
+      <div class="form-row">
+        <label>Harga sesuai struk (Rp)<input type="number" id="editPbHarga" min="0.01" step="any" value="${entry.hargaStruk}" required></label>
+        <label>Jumlah (Kuantitas) sesuai struk<input type="number" id="editPbJumlah" min="0.01" step="any" value="${entry.jumlah}" required></label>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Simpan Perubahan</button>
+        <button class="btn btn-outline" type="button" onclick="closePembelianEditor()">Batal</button>
+      </div>
+    </form>
+  </div>`;
+}
+function savePembelianEdit(e, id){
+  e.preventDefault();
+  if (currentUser.role!=='manager') return;
+  const entry = state.pembelianLog.find(x=>x.id===id);
+  const bahan = state.bahanBaku.find(x=>x.id===entry.bahanId);
+  if (!bahan){ alert('Bahan baku terkait sudah dihapus, tidak bisa mengubah riwayat ini.'); return; }
+  const pemasok = document.getElementById('editPbPemasok').value.trim();
+  const tanggal = document.getElementById('editPbTanggal').value;
+  const metode = document.getElementById('editPbMetode').value;
+  const hargaStruk = parseFloat(document.getElementById('editPbHarga').value)||0;
+  const jumlah = parseFloat(document.getElementById('editPbJumlah').value)||0;
+  if (!pemasok || hargaStruk<=0 || jumlah<=0){ alert('Lengkapi data dengan benar.'); return; }
+  bahan.stok -= entry.jumlah;
+  const hargaPerSatuan = hargaStruk/jumlah;
+  bahan.stok += jumlah;
+  bahan.harga = hargaPerSatuan;
+  entry.pemasok=pemasok; entry.tanggal=tanggal; entry.metode=metode; entry.hargaStruk=hargaStruk; entry.jumlah=jumlah; entry.hargaPerSatuan=hargaPerSatuan;
+  saveAll();
+  state.editPembelianId = null;
+  state.flash = {type:'success', text:`Riwayat pembelian "${entry.namaBarang}" berhasil diperbarui. Stok bahan baku otomatis disesuaikan.`};
+  render();
+}
+function deletePembelianEntry(id){
+  if (currentUser.role!=='manager') return;
+  const entry = state.pembelianLog.find(x=>x.id===id);
+  if (!entry) return;
+  if (!confirm(`Hapus riwayat pembelian "${entry.namaBarang}" (${fmtNum(entry.jumlah)} ${entry.satuan})? Stok akan dikurangi kembali.`)) return;
+  const bahan = state.bahanBaku.find(x=>x.id===entry.bahanId);
+  if (bahan) bahan.stok -= entry.jumlah;
+  state.pembelianLog = state.pembelianLog.filter(x=>x.id!==id);
+  saveAll();
+  render();
+}
+
+/* ---- Edit: Mixing ---- */
+function openMixingEditor(id){ if (currentUser.role!=='manager') return; state.editMixingId = id; render(); }
+function closeMixingEditor(){ state.editMixingId = null; render(); }
+function renderMixingEditForm(){
+  const m = state.mixingLog.find(x=>x.id===state.editMixingId);
+  if (!m) return '';
+  const doughOptions = state.resepAdonan.map(r=>`<option value="${r.id}" ${r.id===m.doughTypeId?'selected':''}>${escapeHtml(r.nama)}</option>`).join('');
+  return `
+  <div class="card editor-card">
+    <h3>Ubah Riwayat Pembuatan Adonan</h3>
+    <p class="empty" style="margin-top:-4px;">No. Batch: <span class="mono">${escapeHtml(m.batchNumber||'-')}</span> (tetap, tidak berubah meski data lain diedit)</p>
+    <form onsubmit="saveMixingEdit(event,'${m.id}')">
+      <div class="form-row">
+        <label>Tanggal<input type="date" id="editMxTanggal" value="${escapeHtml(m.tanggal)}" required></label>
+        <label>Jenis Adonan<select id="editMxDoughType" required>${doughOptions}</select></label>
+        <label>Jumlah Batch<input type="number" id="editMxJumlahBatch" min="1" step="1" value="${m.jumlahBatch}" required></label>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Simpan Perubahan</button>
+        <button class="btn btn-outline" type="button" onclick="closeMixingEditor()">Batal</button>
+      </div>
+    </form>
+  </div>`;
+}
+function saveMixingEdit(e, id){
+  e.preventDefault();
+  if (currentUser.role!=='manager') return;
+  const m = state.mixingLog.find(x=>x.id===id);
+  const doughRecOld = getDoughRecord(m.doughTypeId);
+  if (doughRecOld.freshStok < m.pcsDihasilkan){
+    alert('Tidak bisa mengubah: sebagian Fresh Dough dari mixing ini sudah digunakan atau dibekukan.');
+    return;
+  }
+  const newDoughTypeId = document.getElementById('editMxDoughType').value;
+  const newJumlahBatch = parseFloat(document.getElementById('editMxJumlahBatch').value)||0;
+  const newTanggal = document.getElementById('editMxTanggal').value;
+  const newResep = state.resepAdonan.find(r=>r.id===newDoughTypeId);
+  if (!newResep || newJumlahBatch<=0){ alert('Data tidak valid.'); return; }
+  m.bahanUsage.forEach(u=>{ const b=state.bahanBaku.find(x=>x.id===u.bahanId); if (b) b.stok += u.jumlah; });
+  doughRecOld.freshStok -= m.pcsDihasilkan;
+  const kurang = [];
+  newResep.komposisi.forEach(k=>{
+    const b = state.bahanBaku.find(x=>x.id===k.bahanId);
+    const butuh = k.jumlah*newJumlahBatch;
+    if (!b || b.stok<butuh) kurang.push(`${b?escapeHtml(b.nama):'(bahan dihapus)'} — butuh ${fmtNum(butuh)}, stok ${b?fmtNum(b.stok):0}`);
+  });
+  if (kurang.length>0){
+    m.bahanUsage.forEach(u=>{ const b=state.bahanBaku.find(x=>x.id===u.bahanId); if (b) b.stok -= u.jumlah; });
+    doughRecOld.freshStok += m.pcsDihasilkan;
+    state.flash = {type:'danger', text:`Perubahan dibatalkan, stok tidak cukup: ${kurang.join('; ')}.`};
+    render();
+    return;
+  }
+  const newBahanUsage = newResep.komposisi.map(k=>({bahanId:k.bahanId, jumlah:k.jumlah*newJumlahBatch}));
+  newBahanUsage.forEach(u=>{ const b = state.bahanBaku.find(x=>x.id===u.bahanId); b.stok -= u.jumlah; });
+  const newPcs = newResep.yieldPerBatch*newJumlahBatch;
+  const doughRecNew = getDoughRecord(newDoughTypeId);
+  doughRecNew.freshStok += newPcs;
+  const newHppPerPcs = computeHPPPerPcs(newResep);
+  m.doughTypeId=newDoughTypeId; m.jumlahBatch=newJumlahBatch; m.tanggal=newTanggal;
+  m.pcsDihasilkan=newPcs; m.hppPerPcs=newHppPerPcs; m.totalBiaya=newHppPerPcs*newPcs; m.bahanUsage=newBahanUsage;
+  saveAll();
+  state.editMixingId = null;
+  state.flash = {type:'success', text:'Riwayat pembuatan adonan berhasil diperbarui. Stok bahan baku dan Fresh Dough otomatis disesuaikan.'};
+  render();
+}
+function deleteMixingEntry(id){
+  if (currentUser.role!=='manager') return;
+  const m = state.mixingLog.find(x=>x.id===id);
+  if (!m) return;
+  const doughRec = getDoughRecord(m.doughTypeId);
+  if (doughRec.freshStok < m.pcsDihasilkan){ alert('Tidak bisa menghapus: sebagian Fresh Dough dari mixing ini sudah digunakan atau dibekukan.'); return; }
+  if (!confirm('Hapus riwayat pembuatan adonan ini? Bahan baku akan dikembalikan dan Fresh Dough akan dikurangi.')) return;
+  m.bahanUsage.forEach(u=>{ const b=state.bahanBaku.find(x=>x.id===u.bahanId); if (b) b.stok += u.jumlah; });
+  doughRec.freshStok -= m.pcsDihasilkan;
+  state.mixingLog = state.mixingLog.filter(x=>x.id!==id);
+  saveAll();
+  render();
+}
+
+/* ---- Edit: Produksi Harian ---- */
+function openProduksiEditor(id){ if (currentUser.role!=='manager') return; state.editProduksiId = id; render(); }
+function closeProduksiEditor(){ state.editProduksiId = null; render(); }
+function mountProduksiEditForm(){
+  const container = document.getElementById('produksiEditArea');
+  if (!container) return;
+  const p = state.produksiLog.find(x=>x.id===state.editProduksiId);
+  if (!p) return;
+  const doughOptions = state.resepAdonan.map(r=>`<option value="${r.id}" ${r.id===p.doughTypeId?'selected':''}>${escapeHtml(r.nama)}</option>`).join('');
+  container.innerHTML = `
+    <div class="card editor-card">
+      <h3>Ubah Riwayat Produksi Harian</h3>
+      <div class="form-row">
+        <label>Tanggal<input type="date" id="editPhTanggal" value="${escapeHtml(p.tanggal)}" required></label>
+        <label>Jenis Adonan<select id="editPhDoughType" onchange="refreshEditBdOptions()">${doughOptions}</select></label>
+        <label>Sumber Adonan<select id="editPhSumber">
+          <option value="fresh" ${p.sumber==='fresh'?'selected':''}>Fresh Dough</option>
+          <option value="frozen" ${p.sumber==='frozen'?'selected':''}>Frozen Dough</option>
+        </select></label>
+      </div>
+      <div id="editBdRows"></div>
+      <button type="button" class="btn btn-ghost" onclick="addEditBreakdownRow()">+ Tambah Produk</button>
+      <div class="form-actions">
+        <button type="button" class="btn btn-primary" onclick="saveProduksiEdit('${p.id}')">Simpan Perubahan</button>
+        <button type="button" class="btn btn-outline" onclick="closeProduksiEditor()">Batal</button>
+      </div>
+    </div>
+  `;
+  if (p.breakdown.length===0) addEditBreakdownRow();
+  else p.breakdown.forEach(b=>addEditBreakdownRow(b.produkId, b.jumlah));
+}
+function refreshEditBdOptions(){
+  const doughTypeId = document.getElementById('editPhDoughType')?.value;
+  const produkList = state.produk.filter(pr=>pr.doughTypeId===doughTypeId);
+  document.querySelectorAll('#editBdRows .bd-produk').forEach(sel=>{
+    const prev = sel.value;
+    sel.innerHTML = produkList.map(pr=>`<option value="${pr.id}">${escapeHtml(pr.nama)}</option>`).join('') || '<option value="">(belum ada produk)</option>';
+    if (produkList.some(pr=>pr.id===prev)) sel.value = prev;
+  });
+}
+function addEditBreakdownRow(produkId, jumlah){
+  const c = document.getElementById('editBdRows');
+  if (!c) return;
+  const doughTypeId = document.getElementById('editPhDoughType')?.value;
+  const produkList = state.produk.filter(pr=>pr.doughTypeId===doughTypeId);
+  const row = document.createElement('div');
+  row.className = 'komposisi-row';
+  const options = produkList.map(pr=>`<option value="${pr.id}" ${pr.id===produkId?'selected':''}>${escapeHtml(pr.nama)}</option>`).join('') || '<option value="">(belum ada produk)</option>';
+  row.innerHTML = `
+    <select class="bd-produk">${options}</select>
+    <input class="bd-jumlah" type="number" min="0" step="any" value="${jumlah!==undefined?jumlah:0}">
+    <button type="button" class="btn-icon" onclick="this.parentElement.remove();" title="Hapus baris">&times;</button>
+  `;
+  c.appendChild(row);
+}
+function saveProduksiEdit(id){
+  if (currentUser.role!=='manager') return;
+  const p = state.produksiLog.find(x=>x.id===id);
+  const doughRecOld = getDoughRecord(p.doughTypeId);
+  const poolFieldOld = p.sumber==='fresh' ? 'freshStok' : 'frozenStok';
+  // reverse old effects
+  doughRecOld[poolFieldOld] += p.totalDipakai;
+  (p.bahanUsage||[]).forEach(u=>{ const bb = state.bahanBaku.find(x=>x.id===u.bahanId); if (bb) bb.stok += u.jumlah; });
+  p.breakdown.forEach(b=>{ const ps = getProdukStokRecord(b.produkId); ps.stok = Math.max(0, ps.stok-b.jumlah); });
+  const newTanggal = document.getElementById('editPhTanggal').value;
+  const newDoughTypeId = document.getElementById('editPhDoughType').value;
+  const newSumber = document.getElementById('editPhSumber').value;
+  const rows = document.querySelectorAll('#editBdRows .komposisi-row');
+  const newBreakdown = [];
+  rows.forEach(row=>{
+    const produkId = row.querySelector('.bd-produk')?.value;
+    const jumlah = parseFloat(row.querySelector('.bd-jumlah')?.value)||0;
+    if (produkId && jumlah>0){
+      const prod = state.produk.find(x=>x.id===produkId);
+      newBreakdown.push({produkId, produkNama: prod?prod.nama:'(produk dihapus)', jumlah});
+    }
+  });
+  function rollback(){
+    doughRecOld[poolFieldOld] -= p.totalDipakai;
+    (p.bahanUsage||[]).forEach(u=>{ const bb = state.bahanBaku.find(x=>x.id===u.bahanId); if (bb) bb.stok -= u.jumlah; });
+    p.breakdown.forEach(b=>{ const ps = getProdukStokRecord(b.produkId); ps.stok += b.jumlah; });
+  }
+  if (newBreakdown.length===0){
+    rollback();
+    alert('Tambahkan minimal 1 produk dengan jumlah lebih dari 0.');
+    return;
+  }
+  const newTotal = newBreakdown.reduce((s,b)=>s+b.jumlah,0);
+  const doughRecNew = getDoughRecord(newDoughTypeId);
+  const poolFieldNew = newSumber==='fresh' ? 'freshStok' : 'frozenStok';
+  const newBahanKebutuhan = {};
+  newBreakdown.forEach(b=>{
+    const prod = state.produk.find(x=>x.id===b.produkId);
+    if (!prod) return;
+    (prod.komposisi||[]).forEach(k=>{ newBahanKebutuhan[k.bahanId] = (newBahanKebutuhan[k.bahanId]||0) + k.jumlah*b.jumlah; });
+  });
+  const kurangBahan = [];
+  Object.keys(newBahanKebutuhan).forEach(bahanId=>{
+    const bb = state.bahanBaku.find(x=>x.id===bahanId);
+    if (!bb || bb.stok<newBahanKebutuhan[bahanId]) kurangBahan.push(`${bb?escapeHtml(bb.nama):'(bahan dihapus)'} — butuh ${fmtNum(newBahanKebutuhan[bahanId])}, stok ${bb?fmtNum(bb.stok):0}`);
+  });
+  if (newTotal > doughRecNew[poolFieldNew] || kurangBahan.length>0){
+    rollback();
+    const msgs = [];
+    if (newTotal > doughRecNew[poolFieldNew]) msgs.push(`Stok ${newSumber==='fresh'?'Fresh':'Frozen'} Dough tidak cukup (tersedia ${fmtNum(doughRecNew[poolFieldNew])} pcs, butuh ${fmtNum(newTotal)} pcs).`);
+    if (kurangBahan.length>0) msgs.push(`Bahan tambahan tidak cukup: ${kurangBahan.join('; ')}.`);
+    state.flash = {type:'danger', text:`Perubahan dibatalkan. ${msgs.join(' ')}`};
+    render();
+    return;
+  }
+  doughRecNew[poolFieldNew] -= newTotal;
+  const newBahanUsage = Object.keys(newBahanKebutuhan).map(bahanId=>({bahanId, jumlah: newBahanKebutuhan[bahanId]}));
+  newBahanUsage.forEach(u=>{ const bb = state.bahanBaku.find(x=>x.id===u.bahanId); bb.stok -= u.jumlah; });
+  newBreakdown.forEach(b=>{ const ps = getProdukStokRecord(b.produkId); ps.stok += b.jumlah; });
+  const doughNama = (state.resepAdonan.find(r=>r.id===newDoughTypeId)||{}).nama || '';
+  p.tanggal=newTanggal; p.doughTypeId=newDoughTypeId; p.doughTypeNama=doughNama; p.sumber=newSumber; p.totalDipakai=newTotal; p.breakdown=newBreakdown; p.bahanUsage=newBahanUsage;
+  saveAll();
+  state.editProduksiId = null;
+  state.flash = {type:'success', text:'Riwayat produksi harian berhasil diperbarui. Stok adonan, bahan baku tambahan, dan produk jadi otomatis disesuaikan.'};
+  render();
+}
+function deleteProduksiEntry(id){
+  if (currentUser.role!=='manager') return;
+  const p = state.produksiLog.find(x=>x.id===id);
+  if (!p) return;
+  if (!confirm('Hapus riwayat produksi ini? Stok adonan, bahan baku tambahan, dan stok produk jadi akan disesuaikan kembali.')) return;
+  const doughRec = getDoughRecord(p.doughTypeId);
+  const poolField = p.sumber==='fresh' ? 'freshStok' : 'frozenStok';
+  doughRec[poolField] += p.totalDipakai;
+  (p.bahanUsage||[]).forEach(u=>{ const bb = state.bahanBaku.find(x=>x.id===u.bahanId); if (bb) bb.stok += u.jumlah; });
+  p.breakdown.forEach(b=>{ const ps = getProdukStokRecord(b.produkId); ps.stok = Math.max(0, ps.stok-b.jumlah); });
+  state.produksiLog = state.produksiLog.filter(x=>x.id!==id);
+  saveAll();
+  render();
+}
+
+/* ============ PENGATURAN (manager: kelola akun) ============ */
+function openUserEditor(username){ if (currentUser.role!=='manager') return; state.userEditingUsername = username; render(); }
+function closeUserEditor(){ state.userEditingUsername = null; render(); }
+function renderPengaturan(){
+  if (currentUser.role!=='manager') return `<div class="card"><p class="empty">Anda tidak memiliki akses ke halaman ini.</p></div>`;
+  const rows = state.users.map(u=>`
+    <tr>
+      <td>${escapeHtml(u.nama)}</td>
+      <td class="mono">${escapeHtml(u.username)}</td>
+      <td>${u.role==='manager'?'Manager':'Karyawan'}</td>
+      <td class="actions">
+        <button class="btn-link" onclick="openUserEditor('${u.username}')">Ubah</button>
+        ${u.username!==currentUser.username?`<button class="btn-link danger" onclick="deleteUser('${u.username}')">Hapus</button>`:''}
+      </td>
+    </tr>
+  `).join('');
+  let editorHtml = '';
+  if (state.userEditingUsername!==null){
+    const isNew = state.userEditingUsername==='new';
+    const u = isNew ? {username:'', nama:'', role:'karyawan'} : state.users.find(x=>x.username===state.userEditingUsername);
+    editorHtml = `
+    <div class="card editor-card">
+      <h3>${isNew?'Tambah Akun Karyawan Baru':'Ubah Akun: '+escapeHtml(u.nama)}</h3>
+      <form onsubmit="saveUserForm(event, ${isNew?'null':`'${u.username}'`})">
+        <div class="form-row">
+          <label>Nama<input type="text" id="userNama" value="${escapeHtml(u.nama)}" required></label>
+          <label>Username<input type="text" id="userUsername" value="${escapeHtml(u.username)}" pattern="[A-Za-z0-9_]+" ${isNew?'':'readonly'} required></label>
+        </div>
+        <div class="form-row">
+          <label>Password ${isNew?'':'(kosongkan jika tidak ingin mengganti)'}<input type="password" id="userPassword" ${isNew?'required':''}></label>
+          ${isNew?`<label>Role<select id="userRole"><option value="karyawan">Karyawan</option><option value="manager">Manager</option></select></label>`:''}
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Simpan</button>
+          <button class="btn btn-outline" type="button" onclick="closeUserEditor()">Batal</button>
+        </div>
+      </form>
+    </div>`;
+  }
+  return `
+    ${state.flash?renderFlash(state.flash):''}
+    <div class="section-header">
+      <h2>Pengaturan Akun</h2>
+      <button class="btn btn-primary" onclick="openUserEditor('new')">+ Tambah Akun Karyawan</button>
+    </div>
+    <table class="table">
+      <thead><tr><th>Nama</th><th>Username</th><th>Role</th><th>Aksi</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    ${editorHtml}
+  `;
+}
+function saveUserForm(e, existingUsername){
+  e.preventDefault();
+  if (currentUser.role!=='manager') return;
+  const nama = document.getElementById('userNama').value.trim();
+  const usernameInput = document.getElementById('userUsername').value.trim();
+  const password = document.getElementById('userPassword').value;
+  if (!nama || !usernameInput){ alert('Lengkapi nama dan username.'); return; }
+  if (!/^[A-Za-z0-9_]+$/.test(usernameInput)){ alert('Username hanya boleh huruf, angka, dan underscore.'); return; }
+  if (existingUsername){
+    const u = state.users.find(x=>x.username===existingUsername);
+    u.nama = nama;
+    if (password) u.password = password;
+    saveUsers();
+    state.userEditingUsername = null;
+    state.flash = {type:'success', text:`Akun "${nama}" berhasil diperbarui.`};
+    render();
+  } else {
+    if (state.users.some(x=>x.username===usernameInput)){ alert('Username sudah digunakan.'); return; }
+    if (!password){ alert('Password wajib diisi untuk akun baru.'); return; }
+    const role = document.getElementById('userRole').value;
+    state.users.push({ username: usernameInput, password, role, nama });
+    saveUsers();
+    state.userEditingUsername = null;
+    state.flash = {type:'success', text:`Akun karyawan "${nama}" berhasil ditambahkan.`};
+    render();
+  }
+}
+function deleteUser(username){
+  if (currentUser.role!=='manager') return;
+  if (username===currentUser.username){ alert('Tidak bisa menghapus akun yang sedang digunakan sendiri.'); return; }
+  const target = state.users.find(u=>u.username===username);
+  if (!target) return;
+  const managers = state.users.filter(u=>u.role==='manager');
+  if (target.role==='manager' && managers.length<=1){ alert('Tidak bisa menghapus manager terakhir.'); return; }
+  if (!confirm(`Hapus akun "${target.nama}"?`)) return;
+  state.users = state.users.filter(u=>u.username!==username);
+  saveUsers();
+  render();
+}
+
+/* ============ INIT ============ */
+async function init(){
+  initFirebase();
+  state.users = await loadKey('pim_users', defaultUsers());
+  state.bahanBaku = await loadKey('pim_bahanbaku', defaultBahanBaku());
+  state.resepAdonan = await loadKey('pim_resepadonan', defaultResepAdonan());
+  state.produk = await loadKey('pim_produk', defaultProduk());
+  state.dough = await loadKey('pim_dough', defaultDough());
+  state.produkStok = await loadKey('pim_produkstok', defaultProdukStok());
+  state.mixingLog = await loadKey('pim_mixinglog', []);
+  state.freezeLog = await loadKey('pim_freezelog', []);
+  state.produksiLog = await loadKey('pim_produksilog', []);
+  state.pembelianLog = await loadKey('pim_pembelian', []);
+  state.dailyStats = await loadKey('pim_dailystats', defaultDailyStats());
+  render();
+}
+init();
+</script>
+</body>
+</html>
